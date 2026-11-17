@@ -53,8 +53,8 @@ jobs:
       volumes:
         - /mnt/cache/gradle:/root/.gradle
         - /mnt/cache/pub:/root/.pub-cache
-        # Flutter 3.44.9 下载包约 1.5GB，必须落持久卷，否则每次构建重下
-        - /mnt/cache/toolcache:/opt/hostedtoolcache
+        # /opt/hostedtoolcache 由 act 内置 act-toolcache volume 托管（Flutter 3.44.9 已在其内），
+        # 不要再用 /mnt/cache/toolcache 覆盖：act 会报 "not a valid volume, will be ignored"。
 
     steps:
       # runner 拉 https://github.com/actions/checkout 会超时/断流，直接内网克隆
@@ -101,6 +101,27 @@ jobs:
           [ -d "${ANDROID_SDK_ROOT}" ] || { echo "❌ 镜像里没有 Android SDK: ${ANDROID_SDK_ROOT}"; exit 1; }
           flutter --version
           java -version
+
+      - name: 🧰 Gradle 分发包预置（curl 绕开腾讯镜像反爬）
+        run: |
+          set -euo pipefail
+          # Gradle wrapper 用 Java HttpURLConnection 下载腾讯云镜像会被反爬 JS 质询页拦截
+          # （GET 只回 ~1KB 的 EO_Bot_Ssid 挑战页，Java 解压报 zip END header not found）。
+          # 这里用 curl（正常 UA）预下载到 wrapper 的 dists 目录并校验，已有 .ok 标记则跳过。
+          GRADLE_URL="https://mirrors.cloud.tencent.com/gradle/gradle-8.14-all.zip"
+          # 目录名是 wrapper 按 distributionUrl 算出的固定 hash，与 runner 无关
+          D="/root/.gradle/wrapper/dists/gradle-8.14-all/8mguqc37c200i71ledpgw8n5m"
+          if [ -f "${D}/gradle-8.14-all.zip.ok" ]; then
+            echo "✅ Gradle 8.14 分发包已缓存（.ok 存在），跳过下载"
+            exit 0
+          fi
+          echo "缓存未就绪，用 curl 预下载 Gradle 8.14（约 213MB）"
+          mkdir -p "${D}"
+          rm -f "${D}/gradle-8.14-all.zip" "${D}/gradle-8.14-all.zip.lck" "${D}/gradle-8.14-all.zip.ok"
+          curl -fL --retry 3 --connect-timeout 30 -o "${D}/gradle-8.14-all.zip" "${GRADLE_URL}"
+          echo "size=$(stat -c %s "${D}/gradle-8.14-all.zip")"
+          unzip -t "${D}/gradle-8.14-all.zip" > /dev/null
+          echo "✅ Gradle 分发包校验通过，wrapper 将自动解压并写 .ok"
 
       - name: 🇨🇳 Gradle 仓库镜像（dl.google.com / repo.maven → 阿里云）
         run: |
