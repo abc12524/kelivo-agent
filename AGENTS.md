@@ -221,6 +221,14 @@ dart format <changed-paths>
   - Compatibility boundary: Does it affect existing user data, config, persisted fields, import/export formats, or established interactions?
 - Compatibility is not a default-ignore item. When existing data or published behavior is involved, explicitly judge compatibility. If breaking, the delivery notes must state the breakage scope and migration path.
 
+### 3.11 Gitea CI Offline Build Constraints
+
+- `.gitea/workflows/kelivo-agent-build.yml` is Gitea-only and independent from `.github/workflows/*` (see §3.7 and `AGENT.md` §2). Do not copy Gitea-specific offline logic into the GitHub workflows, and do not replace its steps with `actions/*` ones — the runner cannot reach `github.com/actions/*`.
+- The build image is fixed to `flutter-build:kelivo` (`flutter-build:local` + Linux desktop dev packages: gtk-3, gstreamer, appindicator, libunwind, clang/cmake/ninja). Do not switch back to `flutter-build:local`; the base image lacks these and the job re-runs a several-hundred-MB `apt-get install` on every run.
+- Cache volumes (`/mnt/cache/gradle`, `/mnt/cache/pub`, `/mnt/cache/apt`) only take effect while the runner's `container.valid_volumes` whitelists `/mnt/cache/*`. With `valid_volumes: []`, act_runner silently drops every mount and the job re-downloads everything. Verify the runner whitelist before assuming a cache hit, and never reintroduce a `/mnt/cache/toolcache` mount (act rejects it as an invalid volume).
+- cargokit native artifacts must stay offline: preloaded `.so`/`.sig` under `/opt/cargokit/<crate_hash>/`, a local-mirror-first patch on the pub cache's `artifacts_provider.dart` (`patch-cargokit.py`), and `build-linux-deb.sh` copying them into every `cargokit_build/precompiled/<hash>/` for both Linux and Android. Never let cargokit fetch prebuilt `.so` from GitHub Releases — the internal network drops the connection mid-header. Keep the patch idempotent instead of hand-editing pub cache files.
+- Verify any change to the image, volumes, or offline artifacts with a `workflow_dispatch` run using `publish_release=false` before merging. A green run shows `Using preloaded artifact`, `0 upgraded`, and `✓ Built` for both APK and Linux .deb. Do not roll an unverified CI change out to other platform workflows.
+
 ## 4. Recommended Execution Order
 
 1. `git status --short` -- confirm workspace baseline.
@@ -248,6 +256,8 @@ dart format <changed-paths>
 - At least one round of self-review completed, checking maintainability, performance, security, style consistency, and compatibility boundary.
 - No real secrets, build artifacts, or unrelated files committed.
 - If workflows / platform directories / path dependencies were touched, the corresponding files have been kept in sync.
+- Gitea CI changes keep `flutter-build:kelivo`, the `/mnt/cache/*` volumes, and the offline cargokit preload intact; the runner's `valid_volumes` whitelist is still in place.
+- A `workflow_dispatch` run with `publish_release=false` is green for both APK and Linux .deb before CI changes are merged.
 
 ## 6. External Best Practices
 
@@ -279,6 +289,10 @@ dart format <changed-paths>
   - Only record issues that actually occurred in this repo and have reuse value for future development.
   - Do not write "heard this might happen" hearsay entries.
   - When adding entries, prefer "symptom -> root cause -> fix/constraint". Avoid recording conclusions without context.
+
+- **`valid_volumes: []` silently discarded all cache mounts (run 172, 2026-12-04)** — Symptom: every build re-downloaded Gradle/pub caches; the Linux .deb job ran 25m50s and then failed with only `Build process failed`. Root cause: act_runner's `container.valid_volumes` defaults to denying every volume, so workflow mounts were dropped without any warning. Fix/constraint: whitelist `/mnt/cache/*` in `/mnt/act_runner_data/config.yaml` and keep the gradle/pub/apt mounts in the workflow.
+- **cargokit GitHub Releases downloads broke both Linux and Android builds** — Symptom: `Connection closed before full header was received` while fetching prebuilt `.so`; Linux .deb failed after 25m50s (run 172), APK failed the same way for `irondash_engine_context` (run 173). Root cause: `super_native_extensions` and `irondash_engine_context` resolve native artifacts from GitHub Releases, which the internal network cannot fetch reliably. Fix/constraint: preload every crate hash under `/opt/cargokit/`, copy into all `cargokit_build/precompiled/` directories, and prefer the local mirror in `artifacts_provider.dart`; run 174 then passed both targets in 11m22s.
+- **Base Flutter image lacked Linux desktop dependencies** — Symptom: each Gitea Linux build ran a large `apt-get install` before compiling. Root cause: `flutter-build:local` only carries the Android toolchain. Fix/constraint: derive `flutter-build:kelivo` with the desktop dev packages baked in; a healthy log shows `0 upgraded`.
 
 ## Appendix: Skills Usage Rules
 
