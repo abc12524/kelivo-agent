@@ -49,12 +49,19 @@ jobs:
       run:
         shell: bash
     container:
-      image: flutter-build:local
+      # flutter-build:kelivo = flutter-build:local + 预装 Linux 桌面构建依赖
+      # （libgtk-3-dev/ninja/clang/gstreamer 等，见 r210:/opt/kelivo-img/Dockerfile）。
+      # 原来这些包每次 job 都 apt-get install 一遍，要下几十上百 MB。
+      image: flutter-build:kelivo
       volumes:
         - /mnt/cache/gradle:/root/.gradle
         - /mnt/cache/pub:/root/.pub-cache
+        # apt 下载的 .deb 归档也留在宿主机，重装同一批包时不再走网络
+        - /mnt/cache/apt:/var/cache/apt/archives
         # /opt/hostedtoolcache 由 act 内置 act-toolcache volume 托管（Flutter 3.44.9 已在其内），
         # 不要再用 /mnt/cache/toolcache 覆盖：act 会报 "not a valid volume, will be ignored"。
+        # 注：这些挂载需要 runner 的 container.valid_volumes 允许 /mnt/cache/*，
+        # 否则会被静默丢弃（配置在 r210:/mnt/act_runner_data/config.yaml）。
 
     steps:
       # runner 拉 https://github.com/actions/checkout 会超时/断流，直接内网克隆
