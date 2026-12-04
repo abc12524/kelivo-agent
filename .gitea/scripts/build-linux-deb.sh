@@ -40,6 +40,23 @@ git config --global --add safe.directory "$PWD"
 flutter --version
 flutter config --enable-linux-desktop
 flutter pub get
+
+# cargokit 预编译库：super_native_extensions 的 rust_builder 构建时会去 GitHub
+# Releases 下目标平台的 .so，内网偶发 "Connection closed before full header was
+# received" 直接让整个 Linux 构建失败（2026-12-04 run 172 即如此）。
+# 镜像里按 cargokit 的目录约定预置了 <crate_hash>/<target>_<lib>，这里放进
+# build 目录，cargokit 见文件已存在就跳过下载。哈希随插件版本变，用通配。
+if [ -d /opt/cargokit ]; then
+  for h in /opt/cargokit/*/; do
+    [ -d "$h" ] || continue
+    hash=$(basename "$h")
+    dst="build/linux/x64/release/plugins/super_native_extensions/cargokit_build/precompiled/${hash}"
+    mkdir -p "$dst"
+    cp -f "${h}"* "$dst"/
+    echo "已预置 cargokit 产物: ${hash} -> ${dst}"
+  done
+fi
+
 flutter build linux --release
 
 BUNDLE="build/linux/x64/release/bundle"
