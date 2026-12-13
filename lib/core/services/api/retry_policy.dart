@@ -85,7 +85,7 @@ bool shouldRetryError(
   }
 
   final text = error.toString().toLowerCase();
-  return retryableErrorKeywords.any(text.contains);
+  return retryableErrorKeywords.any((keyword) => text.contains(keyword));
 }
 
 /// 计算第 [attempt] 次重试（从 0 开始）的等待时间：
