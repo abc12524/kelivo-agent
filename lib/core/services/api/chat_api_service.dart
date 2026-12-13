@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
+import '../../models/auto_retry_options.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/model_provider.dart';
 import '../../models/token_usage.dart';
@@ -18,6 +20,7 @@ import '../../../utils/markdown_media_sanitizer.dart';
 import '../../../utils/unicode_sanitizer.dart';
 import 'builtin_tools.dart';
 import 'gemini_tool_config.dart';
+import 'retry_policy.dart';
 import '../logging/flutter_logger.dart';
 import '../model_override_resolver.dart';
 import '../model_override_payload_parser.dart';
@@ -630,7 +633,7 @@ class ChatApiService {
         : userImagePaths;
     final client = _clientFor(config, cancelToken);
 
-    try {
+    Stream<ChatStreamChunk> runAttempt() async* {
       if (kind == ProviderKind.openai) {
         if (useOpenAIImagesApi) {
           yield* _sendOpenAIImagesStream(
@@ -752,6 +755,44 @@ class ChatApiService {
             extraBody: extraBody,
             stream: stream,
           );
+        }
+      }
+    }
+
+    Future<void> waitForRetry(Duration delay) async {
+      if (delay <= Duration.zero) return;
+      await Future.any<void>([
+        Future<void>.delayed(delay),
+        cancelToken.whenCancel.then<void>((_) {}),
+      ]);
+    }
+
+    final options = AutoRetryConfig.current;
+    var attempt = 0;
+
+    try {
+      while (true) {
+        var emitted = false;
+        try {
+          await for (final chunk in runAttempt()) {
+            emitted = true;
+            yield chunk;
+          }
+          return;
+        } catch (error) {
+          if (cancelToken.isCancelled) rethrow;
+          // 已经输出过任何内容（包括 reasoning）就不再重试，避免重复输出。
+          if (emitted) rethrow;
+          if (!shouldRetryError(error, options)) rethrow;
+          if (attempt >= options.maxRetries) rethrow;
+          final delay = retryDelay(attempt, options);
+          attempt++;
+          debugPrint(
+            '[AutoRetry] retry $attempt/${options.maxRetries} '
+            'in ${delay.inMilliseconds}ms: $error',
+          );
+          await waitForRetry(delay);
+          if (cancelToken.isCancelled) return;
         }
       }
     } finally {
