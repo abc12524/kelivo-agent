@@ -10657,6 +10657,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Code'**
   String get markdownCodeLabel;
+
+  /// No description provided for @settingsPageAutoRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Retry'**
+  String get settingsPageAutoRetry;
+
+  /// No description provided for @autoRetryPageDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically retry requests that fail before receiving any content, using exponential backoff.'**
+  String get autoRetryPageDescription;
+
+  /// No description provided for @autoRetryEnabledLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable auto retry'**
+  String get autoRetryEnabledLabel;
+
+  /// No description provided for @autoRetryMaxRetriesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max retries'**
+  String get autoRetryMaxRetriesLabel;
+
+  /// No description provided for @autoRetryBaseDelayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Base delay (seconds)'**
+  String get autoRetryBaseDelayLabel;
+
+  /// No description provided for @autoRetryMaxDelayLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max delay (seconds)'**
+  String get autoRetryMaxDelayLabel;
+
+  /// No description provided for @searchServiceNameKagi.
+  ///
+  /// In en, this message translates to:
+  /// **'Kagi'**
+  String get searchServiceNameKagi;
+
+  /// No description provided for @searchProviderKagiDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Kagi Search API. Returns premium web search results from Kagi.'**
+  String get searchProviderKagiDescription;
+
+  /// No description provided for @searchServiceNameFourGet.
+  ///
+  /// In en, this message translates to:
+  /// **'4get'**
+  String get searchServiceNameFourGet;
+
+  /// No description provided for @searchProviderFourGetDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search through a public or self-hosted 4get instance with the API enabled.'**
+  String get searchProviderFourGetDescription;
+
+  /// No description provided for @searchServiceNameDeepSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek'**
+  String get searchServiceNameDeepSeek;
+
+  /// No description provided for @searchProviderDeepSeekDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek official web search API. Uses a DeepSeek API key.'**
+  String get searchProviderDeepSeekDescription;
+
+  /// No description provided for @searchServicesDialogScraperOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream engine (optional)'**
+  String get searchServicesDialogScraperOptional;
+
+  /// No description provided for @searchServicesDialogPassCookieOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Pass cookie (optional)'**
+  String get searchServicesDialogPassCookieOptional;
+
+  /// No description provided for @searchServicesAddDialogUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an HTTP or HTTPS URL.'**
+  String get searchServicesAddDialogUrlInvalid;
 }
 
 class _AppLocalizationsDelegate

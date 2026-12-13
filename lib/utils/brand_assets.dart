@@ -72,6 +72,8 @@ class BrandAssets {
         MapEntry(RegExp(r'exa'), 'exa-color.svg'),
         MapEntry(RegExp(r'linkup'), 'linkup.svg'),
         MapEntry(RegExp(r'brave'), 'brave-color.svg'),
+        MapEntry(RegExp(r'kagi'), 'kagi-color.svg'),
+        MapEntry(RegExp(r'4get|fourget'), '4get-color.svg'),
         MapEntry(RegExp(r'jina'), 'jina-color.svg'),
         MapEntry(RegExp(r'searxng'), 'searxng-color.svg'),
         MapEntry(RegExp(r'serper'), 'serper.svg'),
@@ -291,6 +293,16 @@ class BrandAssets {
       id: 'brave',
       label: 'Brave',
       asset: 'assets/icons/brave-color.svg',
+    ),
+    BrandIconOption(
+      id: 'kagi',
+      label: 'Kagi',
+      asset: 'assets/icons/kagi-color.svg',
+    ),
+    BrandIconOption(
+      id: '4get',
+      label: '4get',
+      asset: 'assets/icons/4get-color.svg',
     ),
     BrandIconOption(
       id: 'jina',

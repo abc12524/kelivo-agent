@@ -5811,4 +5811,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markdownCodeLabel => 'Code';
+
+  @override
+  String get settingsPageAutoRetry => 'Auto Retry';
+
+  @override
+  String get autoRetryPageDescription =>
+      'Automatically retry requests that fail before receiving any content, using exponential backoff.';
+
+  @override
+  String get autoRetryEnabledLabel => 'Enable auto retry';
+
+  @override
+  String get autoRetryMaxRetriesLabel => 'Max retries';
+
+  @override
+  String get autoRetryBaseDelayLabel => 'Base delay (seconds)';
+
+  @override
+  String get autoRetryMaxDelayLabel => 'Max delay (seconds)';
+
+  @override
+  String get searchServiceNameKagi => 'Kagi';
+
+  @override
+  String get searchProviderKagiDescription =>
+      'Kagi Search API. Returns premium web search results from Kagi.';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
+
+  @override
+  String get searchProviderFourGetDescription =>
+      'Web search through a public or self-hosted 4get instance with the API enabled.';
+
+  @override
+  String get searchServiceNameDeepSeek => 'DeepSeek';
+
+  @override
+  String get searchProviderDeepSeekDescription =>
+      'DeepSeek official web search API. Uses a DeepSeek API key.';
+
+  @override
+  String get searchServicesDialogScraperOptional =>
+      'Upstream engine (optional)';
+
+  @override
+  String get searchServicesDialogPassCookieOptional => 'Pass cookie (optional)';
+
+  @override
+  String get searchServicesAddDialogUrlInvalid => 'Enter an HTTP or HTTPS URL.';
 }

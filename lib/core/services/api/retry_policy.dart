@@ -90,11 +90,7 @@ bool shouldRetryError(
 
 /// 计算第 [attempt] 次重试（从 0 开始）的等待时间：
 /// `baseDelay * 2^attempt`，附加 0~30% 抖动，并限制在 [AutoRetryOptions.maxDelay] 内。
-Duration retryDelay(
-  int attempt,
-  AutoRetryOptions options, {
-  Random? random,
-}) {
+Duration retryDelay(int attempt, AutoRetryOptions options, {Random? random}) {
   final maxMs = options.maxDelay.inMilliseconds;
   if (maxMs <= 0) return Duration.zero;
 

@@ -5590,6 +5590,53 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get markdownCodeLabel => '代码';
+
+  @override
+  String get settingsPageAutoRetry => '自动重试';
+
+  @override
+  String get autoRetryPageDescription => '请求在未收到任何内容前失败时，按指数退避自动重试。';
+
+  @override
+  String get autoRetryEnabledLabel => '启用自动重试';
+
+  @override
+  String get autoRetryMaxRetriesLabel => '最大重试次数';
+
+  @override
+  String get autoRetryBaseDelayLabel => '基础延迟（秒）';
+
+  @override
+  String get autoRetryMaxDelayLabel => '最大延迟（秒）';
+
+  @override
+  String get searchServiceNameKagi => 'Kagi';
+
+  @override
+  String get searchProviderKagiDescription => 'Kagi 搜索 API，提供 Kagi 的高级网页搜索结果。';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
+
+  @override
+  String get searchProviderFourGetDescription =>
+      '通过已启用 API 的公开或自建 4get 实例搜索网页。';
+
+  @override
+  String get searchServiceNameDeepSeek => 'DeepSeek';
+
+  @override
+  String get searchProviderDeepSeekDescription =>
+      'DeepSeek 官方网页搜索 API，使用 DeepSeek API Key。';
+
+  @override
+  String get searchServicesDialogScraperOptional => '上游搜索引擎（可选）';
+
+  @override
+  String get searchServicesDialogPassCookieOptional => 'pass Cookie（可选）';
+
+  @override
+  String get searchServicesAddDialogUrlInvalid => '请输入 HTTP 或 HTTPS 地址。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -11178,6 +11225,53 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get markdownCodeLabel => '代码';
+
+  @override
+  String get settingsPageAutoRetry => '自动重试';
+
+  @override
+  String get autoRetryPageDescription => '请求在未收到任何内容前失败时，按指数退避自动重试。';
+
+  @override
+  String get autoRetryEnabledLabel => '启用自动重试';
+
+  @override
+  String get autoRetryMaxRetriesLabel => '最大重试次数';
+
+  @override
+  String get autoRetryBaseDelayLabel => '基础延迟（秒）';
+
+  @override
+  String get autoRetryMaxDelayLabel => '最大延迟（秒）';
+
+  @override
+  String get searchServiceNameKagi => 'Kagi';
+
+  @override
+  String get searchProviderKagiDescription => 'Kagi 搜索 API，提供 Kagi 的高级网页搜索结果。';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
+
+  @override
+  String get searchProviderFourGetDescription =>
+      '通过已启用 API 的公开或自建 4get 实例搜索网页。';
+
+  @override
+  String get searchServiceNameDeepSeek => 'DeepSeek';
+
+  @override
+  String get searchProviderDeepSeekDescription =>
+      'DeepSeek 官方网页搜索 API，使用 DeepSeek API Key。';
+
+  @override
+  String get searchServicesDialogScraperOptional => '上游搜索引擎（可选）';
+
+  @override
+  String get searchServicesDialogPassCookieOptional => 'pass Cookie（可选）';
+
+  @override
+  String get searchServicesAddDialogUrlInvalid => '请输入 HTTP 或 HTTPS 地址。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -16766,4 +16860,51 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get markdownCodeLabel => '程式碼';
+
+  @override
+  String get settingsPageAutoRetry => '自動重試';
+
+  @override
+  String get autoRetryPageDescription => '請求在尚未收到任何內容前失敗時，依指數退避自動重試。';
+
+  @override
+  String get autoRetryEnabledLabel => '啟用自動重試';
+
+  @override
+  String get autoRetryMaxRetriesLabel => '最大重試次數';
+
+  @override
+  String get autoRetryBaseDelayLabel => '基礎延遲（秒）';
+
+  @override
+  String get autoRetryMaxDelayLabel => '最大延遲（秒）';
+
+  @override
+  String get searchServiceNameKagi => 'Kagi';
+
+  @override
+  String get searchProviderKagiDescription => 'Kagi 搜尋 API，提供 Kagi 的高級網頁搜尋結果。';
+
+  @override
+  String get searchServiceNameFourGet => '4get';
+
+  @override
+  String get searchProviderFourGetDescription =>
+      '透過已啟用 API 的公開或自架 4get 執行個體搜尋網頁。';
+
+  @override
+  String get searchServiceNameDeepSeek => 'DeepSeek';
+
+  @override
+  String get searchProviderDeepSeekDescription =>
+      'DeepSeek 官方網頁搜尋 API，使用 DeepSeek API Key。';
+
+  @override
+  String get searchServicesDialogScraperOptional => '上游搜尋引擎（選填）';
+
+  @override
+  String get searchServicesDialogPassCookieOptional => 'pass Cookie（選填）';
+
+  @override
+  String get searchServicesAddDialogUrlInvalid => '請輸入 HTTP 或 HTTPS 位址。';
 }

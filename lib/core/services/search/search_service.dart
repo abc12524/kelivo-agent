@@ -651,11 +651,7 @@ class KagiOptions extends SearchServiceOptions {
   KagiOptions({required super.id, required this.apiKey});
 
   @override
-  Map<String, dynamic> toJson() => {
-    'type': 'kagi',
-    'id': id,
-    'apiKey': apiKey,
-  };
+  Map<String, dynamic> toJson() => {'type': 'kagi', 'id': id, 'apiKey': apiKey};
 
   factory KagiOptions.fromJson(Map<String, dynamic> json) =>
       KagiOptions(id: json['id'], apiKey: json['apiKey'] ?? '');
@@ -704,8 +700,7 @@ class FourGetOptions extends SearchServiceOptions {
 }
 
 class DeepSeekOptions extends SearchServiceOptions {
-  static const String defaultUrl =
-      'https://api.deepseek.com/anthropic/v1/search';
+  static const String defaultUrl = 'https://api.deepseek.com/v1/tools/search';
 
   final String apiKey;
   final String url;

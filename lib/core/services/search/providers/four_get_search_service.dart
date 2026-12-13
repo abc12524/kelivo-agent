@@ -23,6 +23,7 @@ class FourGetSearchService extends SearchService<FourGetOptions> {
     required SearchCommonOptions commonOptions,
     required FourGetOptions serviceOptions,
   }) async {
+    final client = http.Client();
     try {
       final instance = FourGetOptions.parseInstanceUrl(serviceOptions.url);
       if (instance == null) {
@@ -38,19 +39,23 @@ class FourGetSearchService extends SearchService<FourGetOptions> {
         },
       );
 
-      final headers = <String, String>{'Accept': 'application/json'};
+      final request = http.Request('GET', endpoint);
+      request.headers['Accept'] = 'application/json';
       final passToken = serviceOptions.passToken.trim();
       if (passToken.isNotEmpty) {
         try {
           final cookie = Cookie('pass', passToken);
-          headers['Cookie'] = '${cookie.name}=${cookie.value}';
+          request.headers['Cookie'] = '${cookie.name}=${cookie.value}';
         } on FormatException {
           throw const FormatException('Invalid 4get pass cookie value.');
         }
+        // 带凭据时禁止跟随重定向，避免 Cookie 泄露到其他主机。
+        request.followRedirects = false;
       }
 
-      final response = await http
-          .get(endpoint, headers: headers)
+      final response = await client
+          .send(request)
+          .then(http.Response.fromStream)
           .timeout(Duration(milliseconds: commonOptions.timeout));
 
       Map<String, dynamic>? data;
@@ -69,7 +74,9 @@ class FourGetSearchService extends SearchService<FourGetOptions> {
         throw Exception('4get returned HTTP ${response.statusCode}.$detail');
       }
       if (status is! String || status.isEmpty) {
-        throw const FormatException('4get returned an invalid search response.');
+        throw const FormatException(
+          '4get returned an invalid search response.',
+        );
       }
       if (status != 'ok') throw Exception('4get search failed. $status');
 
@@ -87,6 +94,8 @@ class FourGetSearchService extends SearchService<FourGetOptions> {
       return SearchResult(items: items);
     } catch (error) {
       throw Exception('4get search failed: $error');
+    } finally {
+      client.close();
     }
   }
 

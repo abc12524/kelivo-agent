@@ -237,9 +237,7 @@ class SettingsPage extends StatelessWidget {
                 label: l10n.settingsPageAutoRetry,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const AutoRetryPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const AutoRetryPage()),
                   );
                 },
               ),
@@ -250,9 +248,7 @@ class SettingsPage extends StatelessWidget {
                 label: l10n.settingsPageOpenViking,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const OpenVikingPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const OpenVikingPage()),
                   );
                 },
               ),
@@ -262,9 +258,9 @@ class SettingsPage extends StatelessWidget {
                 icon: Lucide.Terminal,
                 label: l10n.settingsPageSkills,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SkillsPage()),
-                  );
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const SkillsPage()));
                 },
               ),
               _iosDivider(context),

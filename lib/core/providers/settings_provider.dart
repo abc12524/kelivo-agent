@@ -4209,9 +4209,7 @@ DO NOT GIVE ANSWERS OR DO HOMEWORK FOR THE USER. If the user asks a math or logi
   }
 
   Future<void> setAutoRetryMaxRetries(int value) async {
-    final maxRetries = value
-        .clamp(0, AutoRetryOptions.maxMaxRetries)
-        .toInt();
+    final maxRetries = value.clamp(0, AutoRetryOptions.maxMaxRetries).toInt();
     _autoRetryOptions = _autoRetryOptions.copyWith(maxRetries: maxRetries);
     AutoRetryConfig.current = _autoRetryOptions;
     notifyListeners();
