@@ -68,7 +68,7 @@ class _AutoRetryPageState extends State<AutoRetryPage> {
       appBar: AppBar(
         leading: Tooltip(
           message: l10n.settingsPageBackButton,
-          child: _TactileIconButton(
+          child: IosIconButton(
             icon: Lucide.ArrowLeft,
             color: cs.onSurface,
             size: 22,
