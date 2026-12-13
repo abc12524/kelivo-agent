@@ -2475,5 +2475,14 @@
   "autoRetryEnabledLabel": "Enable auto retry",
   "autoRetryMaxRetriesLabel": "Max retries",
   "autoRetryBaseDelayLabel": "Base delay (seconds)",
-  "autoRetryMaxDelayLabel": "Max delay (seconds)"
+  "autoRetryMaxDelayLabel": "Max delay (seconds)",
+  "searchServiceNameKagi": "Kagi",
+  "searchProviderKagiDescription": "Kagi Search API. Returns premium web search results from Kagi.",
+  "searchServiceNameFourGet": "4get",
+  "searchProviderFourGetDescription": "Web search through a public or self-hosted 4get instance with the API enabled.",
+  "searchServiceNameDeepSeek": "DeepSeek",
+  "searchProviderDeepSeekDescription": "DeepSeek official web search API. Uses a DeepSeek API key.",
+  "searchServicesDialogScraperOptional": "Upstream engine (optional)",
+  "searchServicesDialogPassCookieOptional": "Pass cookie (optional)",
+  "searchServicesAddDialogUrlInvalid": "Enter an HTTP or HTTPS URL."
 }

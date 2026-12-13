@@ -2039,5 +2039,14 @@
   "autoRetryEnabledLabel": "启用自动重试",
   "autoRetryMaxRetriesLabel": "最大重试次数",
   "autoRetryBaseDelayLabel": "基础延迟（秒）",
-  "autoRetryMaxDelayLabel": "最大延迟（秒）"
+  "autoRetryMaxDelayLabel": "最大延迟（秒）",
+  "searchServiceNameKagi": "Kagi",
+  "searchProviderKagiDescription": "Kagi 搜索 API，提供 Kagi 的高级网页搜索结果。",
+  "searchServiceNameFourGet": "4get",
+  "searchProviderFourGetDescription": "通过已启用 API 的公开或自建 4get 实例搜索网页。",
+  "searchServiceNameDeepSeek": "DeepSeek",
+  "searchProviderDeepSeekDescription": "DeepSeek 官方网页搜索 API，使用 DeepSeek API Key。",
+  "searchServicesDialogScraperOptional": "上游搜索引擎（可选）",
+  "searchServicesDialogPassCookieOptional": "pass Cookie（可选）",
+  "searchServicesAddDialogUrlInvalid": "请输入 HTTP 或 HTTPS 地址。"
 }

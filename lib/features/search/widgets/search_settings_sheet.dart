@@ -503,6 +503,9 @@ class _BrandBadge extends StatelessWidget {
     if (s is BochaOptions) return 'bocha';
     if (s is SerperOptions) return 'serper';
     if (s is GrokOptions) return 'grok';
+    if (s is KagiOptions) return 'kagi';
+    if (s is FourGetOptions) return '4get';
+    if (s is DeepSeekOptions) return 'deepseek';
     return 'search';
   }
 
