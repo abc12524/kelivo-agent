@@ -1757,10 +1757,7 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
       docItems.addAll(
         parsed.docs.map((d) {
           if (d.mime.toLowerCase().startsWith('audio/')) {
-            return AudioAttachmentPlayer(
-              source: d.path,
-              label: d.fileName,
-            );
+            return AudioAttachmentPlayer(source: d.path, label: d.fileName);
           }
           return IosCardPress(
             baseColor: isDark
@@ -3351,7 +3348,7 @@ class _LoadingIndicatorState extends State<LoadingIndicator>
 /// Goals:
 /// - Make streaming output feel less "chunky" by smoothing size growth.
 /// - Respect reduce-motion settings.
-class _StreamingAssistantMessageMotion extends StatelessWidget {
+class _StreamingAssistantMessageMotion extends StatefulWidget {
   const _StreamingAssistantMessageMotion({
     required this.enabled,
     required this.child,
@@ -3361,8 +3358,19 @@ class _StreamingAssistantMessageMotion extends StatelessWidget {
   final Widget child;
 
   @override
+  State<_StreamingAssistantMessageMotion> createState() =>
+      _StreamingAssistantMessageMotionState();
+}
+
+class _StreamingAssistantMessageMotionState
+    extends State<_StreamingAssistantMessageMotion> {
+  final _contentKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
-    if (!enabled) return child;
+    // 结束流式时用同一 key 复挂内容，表格的横向滚动位置和手势不会丢。
+    final child = KeyedSubtree(key: _contentKey, child: widget.child);
+    if (!widget.enabled) return child;
 
     return AnimatedSize(
       key: const ValueKey('streaming-assistant-message-motion'),

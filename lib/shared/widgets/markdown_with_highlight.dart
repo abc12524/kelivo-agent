@@ -19,6 +19,7 @@ import 'package:image_gallery_saver_plus/image_gallery_saver_plus.dart';
 import 'package:super_clipboard/super_clipboard.dart';
 import '../../utils/sandbox_path_resolver.dart';
 import '../../utils/clipboard_images.dart';
+import '../../utils/svg_preview_html.dart';
 import '../../features/chat/pages/image_viewer_page.dart';
 import '../../features/chat/pages/html_preview_page.dart';
 import 'snackbar.dart';
@@ -484,10 +485,12 @@ class _MarkdownWithCodeHighlightState extends State<MarkdownWithCodeHighlight> {
       codeBuilder: (ctx, name, code, closed) {
         final lang = name.trim();
         final restoredCode = _unmaskHtmlTagStartsInsideFencedCode(code);
-        if (lang.toLowerCase() == 'mermaid') {
+        final isSvg = isSvgCodeBlock(lang, restoredCode);
+        if (lang.toLowerCase() == 'mermaid' || isSvg) {
           return _MermaidBlock(
             code: restoredCode,
             streaming: widget.streaming && !closed,
+            isSvg: isSvg,
           );
         } else if (lang.toLowerCase() == 'plantuml') {
           return PlantUMLBlock(code: restoredCode);
@@ -511,9 +514,7 @@ class _MarkdownWithCodeHighlightState extends State<MarkdownWithCodeHighlight> {
               if (hasText) markdownWidget,
               for (var i = 0; i < audioAttachments.length; i++)
                 Padding(
-                  padding: EdgeInsets.only(
-                    top: i == 0 && !hasText ? 0 : 8,
-                  ),
+                  padding: EdgeInsets.only(top: i == 0 && !hasText ? 0 : 8),
                   child: AudioAttachmentPlayer(
                     source: audioAttachments[i].source,
                     label: audioAttachments[i].label,
@@ -2619,12 +2620,14 @@ String _codeBlockStateKey(String language, String code) {
 String _mermaidCacheKey(
   String code,
   bool isDark,
-  Map<String, String> themeVars,
-) {
+  Map<String, String> themeVars, {
+  bool isSvg = false,
+}) {
   final entries = themeVars.entries.toList()
     ..sort((a, b) => a.key.compareTo(b.key));
   final themeSig = entries.map((e) => '${e.key}=${e.value}').join('&');
-  return '${isDark ? 'dark' : 'light'}|$themeSig|$code';
+  // SVG 预览与同文本的 mermaid 图不是同一张位图，缓存键必须区分。
+  return '${isDark ? 'dark' : 'light'}|$themeSig|${isSvg ? 'svg|' : ''}$code';
 }
 
 enum MermaidBitmapRenderStatus { success, failed, unsupported }
@@ -3646,7 +3649,13 @@ String _csvCell(String value) {
 class _MermaidBlock extends StatefulWidget {
   final String code;
   final bool streaming;
-  const _MermaidBlock({required this.code, required this.streaming});
+  // 内联 SVG 代码块复用图表的预览/导出通道，只是不注入 mermaid 运行时。
+  final bool isSvg;
+  const _MermaidBlock({
+    required this.code,
+    required this.streaming,
+    this.isSvg = false,
+  });
 
   @override
   State<_MermaidBlock> createState() => _MermaidBlockState();
@@ -3727,10 +3736,17 @@ class _MermaidBlockState extends State<_MermaidBlock> {
     };
 
     final exporting = ExportCaptureScope.of(context);
-    final cacheKey = _mermaidCacheKey(widget.code, isDark, themeVars);
+    final cacheKey = _mermaidCacheKey(
+      widget.code,
+      isDark,
+      themeVars,
+      isSvg: widget.isSvg,
+    );
     final themedCachedBytes = MermaidImageCache.get(cacheKey);
-    final legacyCachedBytes = MermaidImageCache.get(widget.code);
-    final prefixCachedBytes = widget.streaming
+    final legacyCachedBytes = widget.isSvg
+        ? null
+        : MermaidImageCache.get(widget.code);
+    final prefixCachedBytes = widget.streaming && !widget.isSvg
         ? _findCachedStreamingMermaidPrefix(
             widget.code,
             isDark: isDark,
@@ -3966,7 +3982,7 @@ class _MermaidBlockState extends State<_MermaidBlock> {
   Widget _buildMermaidCodeView(BuildContext context, bool isDark) {
     final codeView = SelectableHighlightView(
       widget.code,
-      language: 'plaintext',
+      language: widget.isSvg ? 'xml' : 'plaintext',
       theme: _transparentBgTheme(
         isDark ? atomOneDarkReasonableTheme : githubTheme,
       ),
@@ -4013,7 +4029,8 @@ class _MermaidBlockState extends State<_MermaidBlock> {
   void didUpdateWidget(covariant _MermaidBlock oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.code != widget.code ||
-        oldWidget.streaming != widget.streaming) {
+        oldWidget.streaming != widget.streaming ||
+        oldWidget.isSvg != widget.isSvg) {
       _suppressBitmapLoading = false;
       if (!widget.streaming || oldWidget.streaming != widget.streaming) {
         _streamingRenderDebounce?.cancel();
@@ -4059,7 +4076,12 @@ class _MermaidBlockState extends State<_MermaidBlock> {
     required Map<String, String> themeVars,
   }) async {
     final code = widget.code;
-    final cacheKey = _mermaidCacheKey(code, isDark, themeVars);
+    final cacheKey = _mermaidCacheKey(
+      code,
+      isDark,
+      themeVars,
+      isSvg: widget.isSvg,
+    );
     if (MermaidImageCache.get(cacheKey) != null) return;
     final renderOverride = debugMermaidBitmapRenderOverride;
     final overlay = renderOverride == null ? Overlay.maybeOf(context) : null;
@@ -4126,6 +4148,7 @@ class _MermaidBlockState extends State<_MermaidBlock> {
       isDark,
       themeVars: themeVars,
       viewKey: renderKey,
+      isSvg: widget.isSvg,
     );
     if (handle == null) return MermaidBitmapRenderResult.unsupported();
 
