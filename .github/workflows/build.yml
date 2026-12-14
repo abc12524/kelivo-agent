@@ -391,7 +391,8 @@ jobs:
   release:
     name: 发布 Release
     needs: [android, windows, linux]
-    if: ${{ !cancelled() && github.event.inputs.publish_release == 'true' }}
+    # always() 保证部分平台未勾选（job 被 skip）时仍然发布；!failure() 保证有平台构挂就不发。
+    if: ${{ always() && !failure() && github.event.inputs.publish_release == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -400,6 +401,8 @@ jobs:
       - name: 📥 汇总各平台产物
         uses: actions/download-artifact@v4
         with:
+          # 只汇总安装包，不包含 android-symbols 调试符号
+          pattern: android-apk,windows-zip,windows-setup,linux-deb
           path: dist
           merge-multiple: true
 
