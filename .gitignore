@@ -70,3 +70,4 @@ release-assets/
 ci-keystore.jks
 key.properties
 .secrets
+AGENT.md
