@@ -119,7 +119,7 @@ jobs:
       - name: 📤 上传构建产物
         uses: actions/upload-artifact@v4
         with:
-          name: android-apk
+          name: dist-android-apk
           path: build/app/outputs/flutter-apk/Kelivo_android_*.apk
           if-no-files-found: error
 
@@ -273,14 +273,14 @@ jobs:
       - name: 📤 上传构建产物 (ZIP)
         uses: actions/upload-artifact@v4
         with:
-          name: windows-zip
+          name: dist-windows-zip
           path: Kelivo_windows_*.zip
           if-no-files-found: error
 
       - name: 📤 上传构建产物 (Installer)
         uses: actions/upload-artifact@v4
         with:
-          name: windows-setup
+          name: dist-windows-setup
           path: Kelivo_windows_*_setup.exe
           if-no-files-found: error
 
@@ -387,7 +387,7 @@ jobs:
       - name: 📤 上传构建产物 (DEB)
         uses: actions/upload-artifact@v4
         with:
-          name: linux-deb
+          name: dist-linux-deb
           path: Kelivo_linux_*_amd64.deb
           if-no-files-found: error
 
@@ -405,8 +405,9 @@ jobs:
       - name: 📥 汇总各平台产物
         uses: actions/download-artifact@v4
         with:
-          # 只汇总安装包，不包含 android-symbols 调试符号
-          pattern: android-apk,windows-zip,windows-setup,linux-deb
+          # 安装包统一 dist- 前缀，用单 glob 汇总（v4 的 pattern 不支持逗号多值），
+          # android-symbols 调试符号因此不会被混入发布产物。
+          pattern: 'dist-*'
           path: dist
           merge-multiple: true
 
