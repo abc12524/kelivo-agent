@@ -7,7 +7,8 @@ name: Build Release (All Platforms)
 # 不再有 1.2.* / 1.3.* 这类分平台通道；客户端 update_provider 按安装包后缀挑下载。
 
 env:
-  FLUTTER_CHANNEL: 'master'
+  # 必须用 stable 3.44：项目 Gradle 为 8.14，Flutter master 已要求 Gradle >= 9.3.1
+  FLUTTER_VERSION: '3.44.x'
   VERSION: 1.1.${{ github.run_number }}
   BUILD_NUMBER: ${{ github.run_number }}
   TAG: v1.1.${{ github.run_number }}
@@ -72,7 +73,8 @@ jobs:
       - name: 🐦 安装 Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
 
       - name: 📝 Inject fallback
@@ -148,7 +150,8 @@ jobs:
       - name: 🐦 安装 Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
 
       - name: 📝 Inject fallback
@@ -308,7 +311,8 @@ jobs:
       - name: 🐦 安装 Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
           cache: true
 
       - name: 📝 Inject fallback
