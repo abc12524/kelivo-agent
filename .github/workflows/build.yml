@@ -100,10 +100,14 @@ jobs:
       - name: 📝 写入统一版本号
         shell: bash
         run: |
-          # 安卓是版本号的唯一来源：versionName = VERSION，versionCode = BUILD_NUMBER
-          sed -i "s/^version: .*/version: ${VERSION}+${BUILD_NUMBER}/" pubspec.yaml
+          # 安卓是版本号的唯一来源：versionName = VERSION
+          # versionCode 由 android/app/build.gradle.kts 叠加 CI 运行号：
+          #   versionCode = flutter.versionCode(这里固定写 1000) + run_number
+          # 基数 1000 是为了盖过历史 1.1.x 通道留下的 versionCode（旧版是 1 + 旧运行号 ≈ 93），
+          # 否则 Android 会把新包当成降级而拒装。
+          sed -i "s/^version: .*/version: ${VERSION}+1000/" pubspec.yaml
           grep '^version:' pubspec.yaml
-          echo "版本号: ${VERSION}（构建号 ${BUILD_NUMBER}，tag ${TAG}）"
+          echo "versionName=${VERSION}，versionCode=$((1000 + BUILD_NUMBER))，tag=${TAG}"
 
       - name: 🏗️ 构建 APK
         # 项目在 android/app/build.gradle.kts 里固定了 abiFilters = arm64-v8a，
@@ -164,7 +168,7 @@ jobs:
       - name: 📝 写入统一版本号
         shell: bash
         run: |
-          sed -i "s/^version: .*/version: ${VERSION}+${BUILD_NUMBER}/" pubspec.yaml
+          sed -i "s/^version: .*/version: ${VERSION}+1000/" pubspec.yaml
           grep '^version:' pubspec.yaml
 
       - name: 🔧 获取依赖
@@ -325,7 +329,7 @@ jobs:
       - name: 📝 写入统一版本号
         shell: bash
         run: |
-          sed -i "s/^version: .*/version: ${VERSION}+${BUILD_NUMBER}/" pubspec.yaml
+          sed -i "s/^version: .*/version: ${VERSION}+1000/" pubspec.yaml
           grep '^version:' pubspec.yaml
 
       - name: 🏗️ 构建 Linux
@@ -426,7 +430,7 @@ jobs:
             echo
             echo '---'
             echo "- 版本: ${VERSION}"
-            echo "- 构建号: ${BUILD_NUMBER}"
+            echo "- versionCode: $((1000 + BUILD_NUMBER))"
             echo "- 提交: ${{ github.sha }}"
             echo "- 产物: Android .apk / Windows .zip + .exe / Linux amd64 .deb"
             echo "- 下载: https://github.com/${{ github.repository }}/releases/tag/${TAG}"

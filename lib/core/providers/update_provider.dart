@@ -214,7 +214,11 @@ class UpdateProvider extends ChangeNotifier {
   }
 
   int? _buildFromBody(String body) {
-    final m = RegExp(r'构建号[：:]\s*(\d+)').firstMatch(body);
+    // 发布说明里写的是真实 versionCode（部分历史发布写的「构建号」）
+    final m = RegExp(
+      r'(?:构建号|versionCode)[：:]\s*(\d+)',
+      caseSensitive: false,
+    ).firstMatch(body);
     return m == null ? null : int.tryParse(m.group(1)!);
   }
 

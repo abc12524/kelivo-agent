@@ -199,8 +199,9 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="1.4.${GITHUB_RUN_NUMBER}"
-          # 同时写入 +build（Android versionCode），与 GitHub 侧一致
-          sed -i "s/^version: .*/version: ${VERSION}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
+          # versionCode = flutter.versionCode(固定 1000) + 运行号（gradle 里叠加）
+          # 基数 1000 盖过历史 1.1.x 通道的 versionCode，否则 Android 会当成降级拒装
+          sed -i "s/^version: .*/version: ${VERSION}+1000/" pubspec.yaml
           TAG="${{ github.event.inputs.release_tag }}"
           if [ -z "${TAG}" ]; then TAG="v${VERSION}"; fi
           case "$TAG" in
