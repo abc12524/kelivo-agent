@@ -15,6 +15,7 @@ import '../services/tts/tts_text_selection.dart';
 import '../services/network/request_logger.dart';
 import '../services/logging/flutter_logger.dart';
 import '../models/api_keys.dart';
+import '../models/auto_retry_options.dart';
 import '../models/backup.dart';
 import '../models/provider_group.dart';
 import '../services/haptics.dart';
@@ -269,6 +270,14 @@ class SettingsProvider extends ChangeNotifier {
   static const String _searchEnabledKey = 'search_enabled_v1';
   static const String _searchAutoTestOnLaunchKey =
       'search_auto_test_on_launch_v1';
+  static const String _autoRetryEnabledKey = 'auto_retry_enabled_v1';
+  static const String _autoRetryMaxRetriesKey = 'auto_retry_max_retries_v1';
+  static const String _autoRetryBaseDelaySecondsKey =
+      'auto_retry_base_delay_seconds_v1';
+  static const String _autoRetryMaxDelaySecondsKey =
+      'auto_retry_max_delay_seconds_v1';
+  static const String _autoRetryOnNetworkErrorKey =
+      'auto_retry_on_network_error_v1';
   static const String _webDavConfigKey = 'webdav_config_v1';
   static const String _s3ConfigKey = 's3_config_v1';
   // Global network proxy
@@ -543,6 +552,10 @@ class SettingsProvider extends ChangeNotifier {
   final Map<String, bool?> _searchConnection = <String, bool?>{};
   Map<String, bool?> get searchConnection =>
       Map.unmodifiable(_searchConnection);
+
+  // ===== Auto Retry Settings =====
+  AutoRetryOptions _autoRetryOptions = AutoRetryOptions.defaults;
+  AutoRetryOptions get autoRetryOptions => _autoRetryOptions;
 
   // ===== Global Proxy Settings =====
   bool _globalProxyEnabled = false;
@@ -1187,6 +1200,36 @@ class SettingsProvider extends ChangeNotifier {
     _searchEnabled = prefs.getBool(_searchEnabledKey) ?? false;
     _searchAutoTestOnLaunch =
         prefs.getBool(_searchAutoTestOnLaunchKey) ?? false;
+
+    // load auto retry
+    _autoRetryOptions = AutoRetryOptions(
+      enabled:
+          prefs.getBool(_autoRetryEnabledKey) ??
+          AutoRetryOptions.defaults.enabled,
+      maxRetries:
+          (prefs.getInt(_autoRetryMaxRetriesKey) ??
+                  AutoRetryOptions.defaults.maxRetries)
+              .clamp(0, AutoRetryOptions.maxMaxRetries)
+              .toInt(),
+      baseDelay: Duration(
+        seconds:
+            (prefs.getInt(_autoRetryBaseDelaySecondsKey) ??
+                    AutoRetryOptions.defaults.baseDelay.inSeconds)
+                .clamp(0, 3600)
+                .toInt(),
+      ),
+      maxDelay: Duration(
+        seconds:
+            (prefs.getInt(_autoRetryMaxDelaySecondsKey) ??
+                    AutoRetryOptions.defaults.maxDelay.inSeconds)
+                .clamp(0, 3600)
+                .toInt(),
+      ),
+      retryOnNetworkError:
+          prefs.getBool(_autoRetryOnNetworkErrorKey) ??
+          AutoRetryOptions.defaults.retryOnNetworkError,
+    );
+    AutoRetryConfig.current = _autoRetryOptions;
 
     // load global proxy
     _globalProxyEnabled = prefs.getBool(_globalProxyEnabledKey) ?? false;
@@ -4155,6 +4198,45 @@ DO NOT GIVE ANSWERS OR DO HOMEWORK FOR THE USER. If the user asks a math or logi
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_searchAutoTestOnLaunchKey, enabled);
+  }
+
+  Future<void> setAutoRetryEnabled(bool enabled) async {
+    _autoRetryOptions = _autoRetryOptions.copyWith(enabled: enabled);
+    AutoRetryConfig.current = _autoRetryOptions;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autoRetryEnabledKey, enabled);
+  }
+
+  Future<void> setAutoRetryMaxRetries(int value) async {
+    final maxRetries = value.clamp(0, AutoRetryOptions.maxMaxRetries).toInt();
+    _autoRetryOptions = _autoRetryOptions.copyWith(maxRetries: maxRetries);
+    AutoRetryConfig.current = _autoRetryOptions;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_autoRetryMaxRetriesKey, maxRetries);
+  }
+
+  Future<void> setAutoRetryBaseDelaySeconds(int value) async {
+    final seconds = value < 0 ? 0 : value;
+    _autoRetryOptions = _autoRetryOptions.copyWith(
+      baseDelay: Duration(seconds: seconds),
+    );
+    AutoRetryConfig.current = _autoRetryOptions;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_autoRetryBaseDelaySecondsKey, seconds);
+  }
+
+  Future<void> setAutoRetryMaxDelaySeconds(int value) async {
+    final seconds = value < 0 ? 0 : value;
+    _autoRetryOptions = _autoRetryOptions.copyWith(
+      maxDelay: Duration(seconds: seconds),
+    );
+    AutoRetryConfig.current = _autoRetryOptions;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_autoRetryMaxDelaySecondsKey, seconds);
   }
 
   // Combined update for settings

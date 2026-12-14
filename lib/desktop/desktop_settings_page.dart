@@ -9,6 +9,7 @@ import 'dart:ui' as ui;
 
 import '../icons/lucide_adapter.dart' as lucide;
 import '../l10n/app_localizations.dart';
+import '../features/settings/pages/auto_retry_page.dart';
 import '../features/settings/pages/openviking_page.dart';
 import '../features/settings/pages/skills_page.dart';
 import '../theme/app_font_weights.dart';
@@ -94,6 +95,7 @@ enum _SettingsMenuItem {
   providers,
   defaultModel,
   search,
+  autoRetry,
   mcp,
   openViking,
   skills,
@@ -176,7 +178,17 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                 _SettingsMenu(
                   width: menuWidth,
                   selected: _selected,
-                  onSelect: (it) => setState(() => _selected = it),
+                  onSelect: (it) {
+                    if (it == _SettingsMenuItem.autoRetry) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const AutoRetryPage(),
+                        ),
+                      );
+                      return;
+                    }
+                    setState(() => _selected = it);
+                  },
                 ),
                 VerticalDivider(
                   width: 1,
@@ -210,6 +222,8 @@ class _DesktopSettingsPageState extends State<DesktopSettingsPage> {
                           return const DesktopSearchServicesPane(
                             key: ValueKey('search'),
                           );
+                        case _SettingsMenuItem.autoRetry:
+                          return const SizedBox.shrink();
                         case _SettingsMenuItem.mcp:
                           return const DesktopMcpPane(key: ValueKey('mcp'));
                         case _SettingsMenuItem.openViking:
@@ -306,6 +320,11 @@ class _SettingsMenu extends StatelessWidget {
         l10n.settingsPageDefaultModel,
       ),
       (_SettingsMenuItem.search, lucide.Lucide.Earth, l10n.settingsPageSearch),
+      (
+        _SettingsMenuItem.autoRetry,
+        lucide.Lucide.RefreshCw,
+        l10n.settingsPageAutoRetry,
+      ),
       (_SettingsMenuItem.mcp, lucide.Lucide.Terminal, l10n.settingsPageMcp),
       (
         _SettingsMenuItem.openViking,

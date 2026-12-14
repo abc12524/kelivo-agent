@@ -2033,5 +2033,20 @@
   "providerSiliconflowBuiltinNote": "已內建矽基流動的免費模型，無需 API Key。若需更強大的模型，請申請並在此設定你自己的 API Key。",
   "backupExperimentalWarning": "此功能目前仍處於實驗階段。\n目前僅能匯入助理、對話內容、供應商和檔案，\n部分供應商需要在 baseurl 後面加上 /v1 或 /v1beta。\n為確保資料安全，建議在匯入前先執行備份。\n是否已知曉並繼續選擇檔案？",
   "settingsPageLlmRanking": "LLM排行榜",
-  "markdownCodeLabel": "程式碼"
+  "markdownCodeLabel": "程式碼",
+  "settingsPageAutoRetry": "自動重試",
+  "autoRetryPageDescription": "請求在尚未收到任何內容前失敗時，依指數退避自動重試。",
+  "autoRetryEnabledLabel": "啟用自動重試",
+  "autoRetryMaxRetriesLabel": "最大重試次數",
+  "autoRetryBaseDelayLabel": "基礎延遲（秒）",
+  "autoRetryMaxDelayLabel": "最大延遲（秒）",
+  "searchServiceNameKagi": "Kagi",
+  "searchProviderKagiDescription": "Kagi 搜尋 API，提供 Kagi 的高級網頁搜尋結果。",
+  "searchServiceNameFourGet": "4get",
+  "searchProviderFourGetDescription": "透過已啟用 API 的公開或自架 4get 執行個體搜尋網頁。",
+  "searchServiceNameDeepSeek": "DeepSeek",
+  "searchProviderDeepSeekDescription": "DeepSeek 官方網頁搜尋 API，使用 DeepSeek API Key。",
+  "searchServicesDialogScraperOptional": "上游搜尋引擎（選填）",
+  "searchServicesDialogPassCookieOptional": "pass Cookie（選填）",
+  "searchServicesAddDialogUrlInvalid": "請輸入 HTTP 或 HTTPS 位址。"
 }

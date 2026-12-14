@@ -588,6 +588,9 @@ class _BrandBadge extends StatelessWidget {
     if (s is SerperOptions) return 'serper';
     if (s is QueritOptions) return 'querit';
     if (s is GrokOptions) return 'grok';
+    if (s is KagiOptions) return 'kagi';
+    if (s is FourGetOptions) return '4get';
+    if (s is DeepSeekOptions) return 'deepseek';
     return 'search';
   }
 
@@ -762,6 +765,9 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
       {'type': 'serper', 'name': l10n.searchServiceNameSerper},
       {'type': 'querit', 'name': l10n.searchServiceNameQuerit},
       {'type': 'grok', 'name': l10n.searchServiceNameGrok},
+      {'type': 'kagi', 'name': l10n.searchServiceNameKagi},
+      {'type': 'four_get', 'name': l10n.searchServiceNameFourGet},
+      {'type': 'deepseek', 'name': l10n.searchServiceNameDeepSeek},
     ];
     return ListView.builder(
       key: const ValueKey('service_list'),
@@ -828,6 +834,12 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
         return l10n.searchServiceNameQuerit;
       case 'grok':
         return l10n.searchServiceNameGrok;
+      case 'kagi':
+        return l10n.searchServiceNameKagi;
+      case 'four_get':
+        return l10n.searchServiceNameFourGet;
+      case 'deepseek':
+        return l10n.searchServiceNameDeepSeek;
       default:
         return '';
     }
@@ -1145,6 +1157,67 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
             maxLines: 5,
           ),
         ];
+      case 'kagi':
+        return [
+          buildTextField(
+            key: 'apiKey',
+            label: 'API Key',
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return l10n.searchServicesAddDialogApiKeyRequired;
+              }
+              return null;
+            },
+          ),
+        ];
+      case 'four_get':
+        return [
+          buildTextField(
+            key: 'url',
+            label: l10n.searchServicesAddDialogInstanceUrl,
+            hint: 'https://4get.example.com',
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) {
+                return l10n.searchServicesAddDialogUrlRequired;
+              }
+              if (FourGetOptions.parseInstanceUrl(text) == null) {
+                return l10n.searchServicesAddDialogUrlInvalid;
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          buildTextField(
+            key: 'scraper',
+            label: l10n.searchServicesDialogScraperOptional,
+          ),
+          const SizedBox(height: 12),
+          buildTextField(
+            key: 'passToken',
+            label: l10n.searchServicesDialogPassCookieOptional,
+            obscureText: true,
+          ),
+        ];
+      case 'deepseek':
+        return [
+          buildTextField(
+            key: 'apiKey',
+            label: 'API Key',
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return l10n.searchServicesAddDialogApiKeyRequired;
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 12),
+          buildTextField(
+            key: 'deepseekUrl',
+            label: l10n.searchServicesFieldCustomUrlOptional,
+            hint: DeepSeekOptions.defaultUrl,
+          ),
+        ];
       case 'searxng':
         return [
           buildTextField(
@@ -1213,6 +1286,21 @@ class _AddServiceBottomSheetState extends State<_AddServiceBottomSheet> {
         );
       case 'zhipu':
         return ZhipuOptions(id: id, apiKey: _controllers['apiKey']!.text);
+      case 'kagi':
+        return KagiOptions(id: id, apiKey: _controllers['apiKey']!.text);
+      case 'four_get':
+        return FourGetOptions(
+          id: id,
+          url: _controllers['url']!.text.trim(),
+          scraper: _controllers['scraper']!.text.trim(),
+          passToken: _controllers['passToken']!.text.trim(),
+        );
+      case 'deepseek':
+        return DeepSeekOptions(
+          id: id,
+          apiKey: _controllers['apiKey']!.text,
+          url: _controllers['deepseekUrl']!.text.trim(),
+        );
       case 'searxng':
         return SearXNGOptions(
           id: id,
@@ -1355,6 +1443,17 @@ class _EditServiceSheetState extends State<_EditServiceSheet> {
       _controllers['systemPrompt'] = TextEditingController(
         text: service.systemPrompt,
       );
+    } else if (service is KagiOptions) {
+      _controllers['apiKey'] = TextEditingController(text: service.apiKey);
+    } else if (service is FourGetOptions) {
+      _controllers['url'] = TextEditingController(text: service.url);
+      _controllers['scraper'] = TextEditingController(text: service.scraper);
+      _controllers['passToken'] = TextEditingController(
+        text: service.passToken,
+      );
+    } else if (service is DeepSeekOptions) {
+      _controllers['apiKey'] = TextEditingController(text: service.apiKey);
+      _controllers['url'] = TextEditingController(text: service.url);
     }
   }
 
@@ -1685,6 +1784,67 @@ class _EditServiceSheetState extends State<_EditServiceSheet> {
           maxLines: 5,
         ),
       ];
+    } else if (service is KagiOptions) {
+      return [
+        buildTextField(
+          key: 'apiKey',
+          label: 'API Key',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return l10n.searchServicesEditDialogApiKeyRequired;
+            }
+            return null;
+          },
+        ),
+      ];
+    } else if (service is FourGetOptions) {
+      return [
+        buildTextField(
+          key: 'url',
+          label: l10n.searchServicesEditDialogInstanceUrl,
+          hint: 'https://4get.example.com',
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) {
+              return l10n.searchServicesEditDialogUrlRequired;
+            }
+            if (FourGetOptions.parseInstanceUrl(text) == null) {
+              return l10n.searchServicesAddDialogUrlInvalid;
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 12),
+        buildTextField(
+          key: 'scraper',
+          label: l10n.searchServicesDialogScraperOptional,
+        ),
+        const SizedBox(height: 12),
+        buildTextField(
+          key: 'passToken',
+          label: l10n.searchServicesDialogPassCookieOptional,
+          obscureText: true,
+        ),
+      ];
+    } else if (service is DeepSeekOptions) {
+      return [
+        buildTextField(
+          key: 'apiKey',
+          label: 'API Key',
+          validator: (value) {
+            if (value == null || value.isEmpty) {
+              return l10n.searchServicesEditDialogApiKeyRequired;
+            }
+            return null;
+          },
+        ),
+        const SizedBox(height: 12),
+        buildTextField(
+          key: 'url',
+          label: l10n.searchServicesFieldCustomUrlOptional,
+          hint: DeepSeekOptions.defaultUrl,
+        ),
+      ];
     } else if (service is SearXNGOptions) {
       return [
         buildTextField(
@@ -1749,6 +1909,21 @@ class _EditServiceSheetState extends State<_EditServiceSheet> {
       );
     } else if (service is ZhipuOptions) {
       return ZhipuOptions(id: service.id, apiKey: _controllers['apiKey']!.text);
+    } else if (service is KagiOptions) {
+      return KagiOptions(id: service.id, apiKey: _controllers['apiKey']!.text);
+    } else if (service is FourGetOptions) {
+      return FourGetOptions(
+        id: service.id,
+        url: _controllers['url']!.text.trim(),
+        scraper: _controllers['scraper']!.text.trim(),
+        passToken: _controllers['passToken']!.text.trim(),
+      );
+    } else if (service is DeepSeekOptions) {
+      return DeepSeekOptions(
+        id: service.id,
+        apiKey: _controllers['apiKey']!.text,
+        url: _controllers['url']!.text.trim(),
+      );
     } else if (service is SearXNGOptions) {
       return SearXNGOptions(
         id: service.id,
@@ -1922,6 +2097,12 @@ class _ServiceIcon extends StatelessWidget {
         return 'serper';
       case 'querit':
         return 'querit';
+      case 'kagi':
+        return 'kagi';
+      case 'four_get':
+        return '4get';
+      case 'deepseek':
+        return 'deepseek';
       default:
         return type;
     }

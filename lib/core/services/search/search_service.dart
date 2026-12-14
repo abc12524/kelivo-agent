@@ -16,6 +16,9 @@ import 'providers/duckduckgo_search_service.dart';
 import 'providers/serper_search_service.dart';
 import 'providers/grok_search_service.dart';
 import 'providers/querit_search_service.dart';
+import 'providers/kagi_search_service.dart';
+import 'providers/four_get_search_service.dart';
+import 'providers/deepseek_search_service.dart';
 
 // Base interface for all search services
 abstract class SearchService<T extends SearchServiceOptions> {
@@ -64,6 +67,12 @@ abstract class SearchService<T extends SearchServiceOptions> {
         return GrokSearchService() as SearchService;
       case QueritOptions _:
         return QueritSearchService() as SearchService;
+      case KagiOptions _:
+        return KagiSearchService() as SearchService;
+      case FourGetOptions _:
+        return FourGetSearchService() as SearchService;
+      case DeepSeekOptions _:
+        return DeepSeekSearchService() as SearchService;
       default:
         return BingSearchService() as SearchService;
     }
@@ -185,6 +194,12 @@ abstract class SearchServiceOptions {
         return GrokOptions.fromJson(json);
       case 'querit':
         return QueritOptions.fromJson(json);
+      case 'kagi':
+        return KagiOptions.fromJson(json);
+      case 'four_get':
+        return FourGetOptions.fromJson(json);
+      case 'deepseek':
+        return DeepSeekOptions.fromJson(json);
       default:
         return BingLocalOptions(id: json['id']);
     }
@@ -628,4 +643,87 @@ class QueritOptions extends SearchServiceOptions {
     countries: json['countries'] ?? '',
     languages: json['languages'] ?? '',
   );
+}
+
+class KagiOptions extends SearchServiceOptions {
+  final String apiKey;
+
+  KagiOptions({required super.id, required this.apiKey});
+
+  @override
+  Map<String, dynamic> toJson() => {'type': 'kagi', 'id': id, 'apiKey': apiKey};
+
+  factory KagiOptions.fromJson(Map<String, dynamic> json) =>
+      KagiOptions(id: json['id'], apiKey: json['apiKey'] ?? '');
+}
+
+class FourGetOptions extends SearchServiceOptions {
+  const FourGetOptions({
+    required super.id,
+    required this.url,
+    this.scraper = '',
+    this.passToken = '',
+  });
+
+  final String url;
+  final String scraper;
+  final String passToken;
+
+  static Uri? parseInstanceUrl(String value) {
+    final uri = Uri.tryParse(value.trim());
+    if (uri == null ||
+        (uri.scheme != 'http' && uri.scheme != 'https') ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.hasQuery ||
+        uri.hasFragment) {
+      return null;
+    }
+    return uri;
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'four_get',
+    'id': id,
+    'url': url,
+    'scraper': scraper,
+    'passToken': passToken,
+  };
+
+  factory FourGetOptions.fromJson(Map<String, dynamic> json) => FourGetOptions(
+    id: json['id'] as String,
+    url: json['url'] as String? ?? '',
+    scraper: json['scraper'] as String? ?? '',
+    passToken: json['passToken'] as String? ?? '',
+  );
+}
+
+class DeepSeekOptions extends SearchServiceOptions {
+  static const String defaultUrl = 'https://api.deepseek.com/v1/tools/search';
+
+  final String apiKey;
+  final String url;
+
+  DeepSeekOptions({required super.id, required this.apiKey, this.url = ''});
+
+  String get resolvedUrl {
+    final trimmed = url.trim();
+    return trimmed.isEmpty ? defaultUrl : trimmed;
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'type': 'deepseek',
+    'id': id,
+    'apiKey': apiKey,
+    'url': url.trim(),
+  };
+
+  factory DeepSeekOptions.fromJson(Map<String, dynamic> json) =>
+      DeepSeekOptions(
+        id: json['id'],
+        apiKey: json['apiKey'] ?? '',
+        url: json['url'] ?? '',
+      );
 }

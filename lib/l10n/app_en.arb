@@ -2469,5 +2469,20 @@
   "providerSiliconflowBuiltinNote": "Free SiliconFlow models are built in and require no API key. To use more powerful models, apply for and configure your own API Key here.",
   "backupExperimentalWarning": "This feature is still experimental.\nOnly assistants, conversations, providers, and files can be imported.\nSome providers require /v1 or /v1beta after the base URL.\nTo keep your data safe, back up before importing.\nDo you want to continue and choose a file?",
   "settingsPageLlmRanking": "LLM Leaderboard",
-  "markdownCodeLabel": "Code"
+  "markdownCodeLabel": "Code",
+  "settingsPageAutoRetry": "Auto Retry",
+  "autoRetryPageDescription": "Automatically retry requests that fail before receiving any content, using exponential backoff.",
+  "autoRetryEnabledLabel": "Enable auto retry",
+  "autoRetryMaxRetriesLabel": "Max retries",
+  "autoRetryBaseDelayLabel": "Base delay (seconds)",
+  "autoRetryMaxDelayLabel": "Max delay (seconds)",
+  "searchServiceNameKagi": "Kagi",
+  "searchProviderKagiDescription": "Kagi Search API. Returns premium web search results from Kagi.",
+  "searchServiceNameFourGet": "4get",
+  "searchProviderFourGetDescription": "Web search through a public or self-hosted 4get instance with the API enabled.",
+  "searchServiceNameDeepSeek": "DeepSeek",
+  "searchProviderDeepSeekDescription": "DeepSeek official web search API. Uses a DeepSeek API key.",
+  "searchServicesDialogScraperOptional": "Upstream engine (optional)",
+  "searchServicesDialogPassCookieOptional": "Pass cookie (optional)",
+  "searchServicesAddDialogUrlInvalid": "Enter an HTTP or HTTPS URL."
 }

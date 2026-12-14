@@ -18,6 +18,7 @@ import '../../quick_phrase/pages/quick_phrases_page.dart';
 import '../../instruction_injection/pages/instruction_injection_page.dart';
 import '../../world_book/pages/world_book_page.dart';
 import 'network_proxy_page.dart';
+import 'auto_retry_page.dart';
 import 'openviking_page.dart';
 import 'skills_page.dart';
 import 's3_settings_page.dart';
@@ -232,13 +233,22 @@ class SettingsPage extends StatelessWidget {
               _iosDivider(context),
               _iosNavRow(
                 context,
+                icon: Lucide.RefreshCw,
+                label: l10n.settingsPageAutoRetry,
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AutoRetryPage()),
+                  );
+                },
+              ),
+              _iosDivider(context),
+              _iosNavRow(
+                context,
                 icon: Lucide.Brain,
                 label: l10n.settingsPageOpenViking,
                 onTap: () {
                   Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const OpenVikingPage(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const OpenVikingPage()),
                   );
                 },
               ),
@@ -248,9 +258,9 @@ class SettingsPage extends StatelessWidget {
                 icon: Lucide.Terminal,
                 label: l10n.settingsPageSkills,
                 onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const SkillsPage()),
-                  );
+                  Navigator.of(
+                    context,
+                  ).push(MaterialPageRoute(builder: (_) => const SkillsPage()));
                 },
               ),
               _iosDivider(context),
