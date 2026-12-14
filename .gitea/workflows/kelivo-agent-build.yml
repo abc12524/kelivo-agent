@@ -1,9 +1,9 @@
 name: Kelivo Build (Gitea)
 
-# 【Gitea 专用 · 内网测试构建】与 .github/workflows 完全分开维护：
-#   - GitHub 侧（不动）：三条独立通道 1.1.Android / 1.2.Windows / 1.3.Linux，
-#     客户端 UpdateProvider 只读 GitHub Releases 的这三条通道。
-#   - Gitea 侧（本文件）：仅内网测试用，apk + deb 共用同一个版本号 1.1.<run_number>，
+# 【Gitea 专用 · 内网测试构建】与 .github/workflows 分开维护：
+#   - GitHub 侧：一次构建 Android/Windows/Linux，统一版本号 1.4.<run_number>，
+#     三平台产物挂在同一个 Release（v1.4.<run_number>），客户端 UpdateProvider 读 GitHub Releases。
+#   - Gitea 侧（本文件）：仅内网测试用，apk + deb 共用同一个版本号 1.4.<run_number>，
 #     一次触发顺序编译、发到同一个 Gitea Release；客户端不读 Gitea Release，
 #     所以不影响正式更新通道。功能验证通过后手工推 GitHub 走正式编译发布。
 #   - 不依赖任何 GitHub 上的 action（runner 拉 github.com 会断流）：checkout 内网直连，
@@ -18,7 +18,7 @@ on:
         default: true
         type: boolean
       release_tag:
-        description: 'Release 标签（留空自动 v1.1.<run_number>，须匹配 v1.1.x）'
+        description: 'Release 标签（留空自动 v1.4.<run_number>，须匹配 v1.4.x）'
         required: false
         default: ''
         type: string
@@ -34,7 +34,7 @@ permissions:
 env:
   GITEA_URL: http://192.168.30.181:3000
   # 版本号在步骤里用 GITHUB_RUN_NUMBER 现算：
-  # Gitea 的 act 对 `1.1.${{ github.run_number }}` 拼接会求值成 %!t(string=1.1.N)
+  # Gitea 的 act 对 `1.4.${{ github.run_number }}` 拼接会求值成 %!t(string=1.4.N)
   PUB_HOSTED_URL: https://pub.flutter-io.cn
   FLUTTER_STORAGE_BASE_URL: https://storage.flutter-io.cn
   # 与 pubspec 对齐：flutter >=3.44.1 / sdk ^3.12.1。
@@ -198,14 +198,15 @@ jobs:
       - name: 📝 版本号与 Release 标签
         run: |
           set -euo pipefail
-          VERSION="1.1.${GITHUB_RUN_NUMBER}"
-          sed -i "s/^version: .*/version: ${VERSION}/" pubspec.yaml
+          VERSION="1.4.${GITHUB_RUN_NUMBER}"
+          # 同时写入 +build（Android versionCode），与 GitHub 侧一致
+          sed -i "s/^version: .*/version: ${VERSION}+${GITHUB_RUN_NUMBER}/" pubspec.yaml
           TAG="${{ github.event.inputs.release_tag }}"
           if [ -z "${TAG}" ]; then TAG="v${VERSION}"; fi
           case "$TAG" in
-            v1.1.*) ;;
+            v1.4.*) ;;
             *)
-              echo "❌ 内网测试通道的 Release 标签必须形如 v1.1.x（apk/deb 共用），实际: ${TAG}"
+              echo "❌ 内网测试通道的 Release 标签必须形如 v1.4.x（apk/deb 共用），实际: ${TAG}"
               exit 1
               ;;
           esac
