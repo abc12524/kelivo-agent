@@ -89,14 +89,14 @@ class UpdateProvider extends ChangeNotifier {
         throw Exception('HTTP ${resp.statusCode}');
       }
       final json = jsonDecode(utf8.decode(resp.bodyBytes)) as List<dynamic>;
-      final release = _pickRelease(json);
+      final pkg = await PackageInfo.fromPlatform();
+      final release = _pickRelease(json, pkg.version);
       if (release == null) {
         _available = null;
         return;
       }
       final info = _parseRelease(release);
 
-      final pkg = await PackageInfo.fromPlatform();
       final hasNew = _isRemoteNewer(
         remoteVersion: info.version,
         currentVersion: pkg.version,
@@ -119,14 +119,28 @@ class UpdateProvider extends ChangeNotifier {
     return null;
   }
 
-  /// 取最新的一条正式发布，且该发布里必须带本平台可用的安装包。
+  /// 取主次版本号（major.minor），用于限定只跟同一条版本线比较。
+  /// 旧的分平台通道（1.2.x / 1.3.x）还留在 Releases 里，不限定会出现
+  /// Windows/Linux 客户端把 1.3.7 误判成比当前 1.1.x 更新。
+  String? _majorMinor(String version) {
+    final parts = version.split('-').first.split('.');
+    if (parts.length < 2) return null;
+    return '${parts[0]}.${parts[1]}';
+  }
+
+  /// 取最新的一条正式发布，且必须带本平台可用的安装包、并与当前安装版本同一版本线。
   /// Releases 列表本身按创建时间倒序，直接取第一条命中的即可。
-  /// 安装包类型必须匹配，避免发布里缺本平台产物时给出错误的下载地址。
-  Map<String, dynamic>? _pickRelease(List<dynamic> releases) {
+  Map<String, dynamic>? _pickRelease(List<dynamic> releases, String currentVersion) {
     final requiredAsset = _requiredAssetKey;
+    final line = _majorMinor(currentVersion);
     for (final item in releases) {
       if (item is! Map) continue;
       if (item['draft'] == true || item['prerelease'] == true) continue;
+      final tag = (item['tag_name'] ?? '').toString().trim();
+      final version = (tag.startsWith('v') || tag.startsWith('V'))
+          ? tag.substring(1)
+          : tag;
+      if (line != null && _majorMinor(version) != line) continue;
       if (requiredAsset != null && !_hasAsset(item, requiredAsset)) continue;
       return Map<String, dynamic>.from(item);
     }
