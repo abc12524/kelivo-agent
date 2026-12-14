@@ -1,7 +1,11 @@
 name: Flutter Multi-Platform Build Stable 3.44
 
 env:
-  FLUTTER_VERSION: '3.44.1'  # 当前 stable 3.44.1 / Dart 3.12.1
+  FLUTTER_VERSION: '3.44.1'
+  # 版本号统一跟随 Android：1.1.<CI 运行号>，tag = v1.1.<CI 运行号>
+  UNIFIED_VERSION: 1.1.${{ github.run_number }}
+  BUILD_NUMBER: ${{ github.run_number }}
+  TAG: v1.1.${{ github.run_number }}  # 当前 stable 3.44.1 / Dart 3.12.1
 
 on:
   # 手动触发
@@ -97,7 +101,7 @@ jobs:
       - name: 📝 获取版本号
         id: version
         run: |
-          VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
+          VERSION="${UNIFIED_VERSION}"
           if [ "${{ github.event.inputs.publish_release }}" != "true" ]; then
             SHORT_SHA=$(git rev-parse --short HEAD)
             VERSION="${VERSION}_${SHORT_SHA}"
@@ -130,8 +134,8 @@ jobs:
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag }}
-          name: ${{ github.event.inputs.release_tag }}
+          tag_name: ${{ github.event.inputs.release_tag || env.TAG }}
+          name: Kelivo ${{ github.event.inputs.release_tag || env.TAG }}
           prerelease: ${{ github.event.inputs.prerelease }}
           files: build/app/outputs/flutter-apk/Kelivo_android_*.apk
 
@@ -186,7 +190,7 @@ jobs:
       - name: 📝 获取版本号
         id: version
         run: |
-          VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
+          VERSION="${UNIFIED_VERSION}"
           if [ "${{ github.event.inputs.publish_release }}" != "true" ]; then
             SHORT_SHA=$(git rev-parse --short HEAD)
             VERSION="${VERSION}_${SHORT_SHA}"
@@ -204,8 +208,8 @@ jobs:
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag }}
-          name: ${{ github.event.inputs.release_tag }}
+          tag_name: ${{ github.event.inputs.release_tag || env.TAG }}
+          name: Kelivo ${{ github.event.inputs.release_tag || env.TAG }}
           prerelease: ${{ github.event.inputs.prerelease }}
           files: Kelivo_ios_*.ipa
 
@@ -247,7 +251,7 @@ jobs:
           EOF
       - name: 📝 获取版本号
         run: |
-          VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
+          VERSION="${UNIFIED_VERSION}"
           if [ "${{ github.event.inputs.publish_release }}" != "true" ]; then
             SHORT_SHA=$(git rev-parse --short HEAD)
             VERSION="${VERSION}_${SHORT_SHA}"
@@ -275,8 +279,8 @@ jobs:
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag }}
-          name: ${{ github.event.inputs.release_tag }}
+          tag_name: ${{ github.event.inputs.release_tag || env.TAG }}
+          name: Kelivo ${{ github.event.inputs.release_tag || env.TAG }}
           prerelease: ${{ github.event.inputs.prerelease }}
           files: Kelivo_macos_*.dmg
 
@@ -329,7 +333,7 @@ jobs:
       - name: 📝 获取版本号
         shell: pwsh
         run: |
-          $version = (Select-String -Path pubspec.yaml -Pattern "version:" | ForEach-Object { $_.Line.Split(":")[1].Trim() })
+          $version = $env:UNIFIED_VERSION
           if ("${{ github.event.inputs.publish_release }}" -ne "true") {
             $shortSha = git rev-parse --short HEAD
             $version = "$version`_$shortSha"
@@ -429,8 +433,8 @@ jobs:
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag }}
-          name: ${{ github.event.inputs.release_tag }}
+          tag_name: ${{ github.event.inputs.release_tag || env.TAG }}
+          name: Kelivo ${{ github.event.inputs.release_tag || env.TAG }}
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
             Kelivo_windows_*.zip
@@ -485,7 +489,7 @@ jobs:
           EOF
       - name: 📝 获取版本号
         run: |
-          RAW_VERSION=$(grep 'version:' pubspec.yaml | sed 's/version: //' | tr -d ' ')
+          RAW_VERSION="${UNIFIED_VERSION}"
           VERSION=$RAW_VERSION
           if [ "${{ github.event.inputs.publish_release }}" != "true" ]; then
             SHORT_SHA=$(git rev-parse --short HEAD)
@@ -703,8 +707,8 @@ jobs:
         if: ${{ github.event.inputs.publish_release == 'true' && github.event.inputs.release_tag != '' }}
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag }}
-          name: ${{ github.event.inputs.release_tag }}
+          tag_name: ${{ github.event.inputs.release_tag || env.TAG }}
+          name: Kelivo ${{ github.event.inputs.release_tag || env.TAG }}
           prerelease: ${{ github.event.inputs.prerelease }}
           files: |
             Kelivo_linux_*.tar.gz

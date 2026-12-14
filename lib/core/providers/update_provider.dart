@@ -49,23 +49,20 @@ class UpdateInfo {
   }
 }
 
-/// 更新源：本仓库 GitHub Releases（tag = v<major>.<minor>.<build>，
-/// 其中 build 即 CI run_number，发布说明里也会写明「构建号」）。
+/// 更新源：本仓库 GitHub Releases。
 ///
-/// 三个平台各自独立计数，因此不能直接取 `releases/latest`，否则 Android 会
-/// 拿到 Windows / Linux 的发布。这里按版本通道筛选：
-/// - Android: 1.1.x（仅 .apk）
-/// - Windows: 1.2.x（仅 .exe / .msi）
-/// - Linux:   1.3.x（仅 .deb）
+/// 所有平台的产物发布在同一个 Release 上，tag 统一为 `v<安卓版本号>`
+/// （形如 v1.1.123：版本号 = Android versionName，构建号 = Android versionCode）。
+/// 因此不再按 1.1/1.2/1.3 之类的平台通道筛选，而是取最新一条正式发布，
+/// 再按安装包后缀挑出本平台可用的下载地址：
+/// - Android: .apk
+/// - Windows: .exe / .msi
+/// - Linux:   .deb
 class UpdateProvider extends ChangeNotifier {
   static const String owner = 'abc12524';
   static const String repo = 'kelivo-agent';
   static const String _releasesUrl =
       'https://api.github.com/repos/$owner/$repo/releases?per_page=100';
-
-  static const String _androidChannel = '1.1.';
-  static const String _windowsChannel = '1.2.';
-  static const String _linuxChannel = '1.3.';
 
   UpdateInfo? _available;
   UpdateInfo? get available => _available;
@@ -115,13 +112,6 @@ class UpdateProvider extends ChangeNotifier {
     }
   }
 
-  String? get _channelPrefix {
-    if (Platform.isAndroid) return _androidChannel;
-    if (Platform.isWindows) return _windowsChannel;
-    if (Platform.isLinux) return _linuxChannel;
-    return null;
-  }
-
   String? get _requiredAssetKey {
     if (Platform.isAndroid) return 'android';
     if (Platform.isWindows) return 'windows';
@@ -129,20 +119,14 @@ class UpdateProvider extends ChangeNotifier {
     return null;
   }
 
-  /// 取当前平台通道内最新的一条正式发布；其他平台退回最新正式发布。
+  /// 取最新的一条正式发布，且该发布里必须带本平台可用的安装包。
   /// Releases 列表本身按创建时间倒序，直接取第一条命中的即可。
-  /// 通道版本与安装包类型必须同时匹配，避免标签写错的发布挡住正常通道。
+  /// 安装包类型必须匹配，避免发布里缺本平台产物时给出错误的下载地址。
   Map<String, dynamic>? _pickRelease(List<dynamic> releases) {
-    final prefix = _channelPrefix;
     final requiredAsset = _requiredAssetKey;
     for (final item in releases) {
       if (item is! Map) continue;
       if (item['draft'] == true || item['prerelease'] == true) continue;
-      final tag = (item['tag_name'] ?? '').toString().trim();
-      final version = (tag.startsWith('v') || tag.startsWith('V'))
-          ? tag.substring(1)
-          : tag;
-      if (prefix != null && !version.startsWith(prefix)) continue;
       if (requiredAsset != null && !_hasAsset(item, requiredAsset)) continue;
       return Map<String, dynamic>.from(item);
     }
