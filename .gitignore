@@ -71,3 +71,17 @@ ci-keystore.jks
 key.properties
 .secrets
 AGENT.md
+
+# 构建产物与临时文件（切勿入库；CI 的 artifact 下载目录、本地打包输出）
+%TMPD%/
+%TEMP%/
+runs.json
+Kelivo_android_*.apk
+Kelivo_windows_*.zip
+Kelivo_windows_*_setup.exe
+Kelivo_linux_*.deb
+Kelivo_linux_*.tar.gz
+Kelivo_linux_*.AppImage
+Kelivo_linux_*.rpm
+Kelivo_symbols_*.tar.gz
+release-notes.md
