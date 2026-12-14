@@ -3,7 +3,7 @@
 # 与 .github/scripts/build-linux-debian13.sh 的区别：
 #   - Gitea job 本身已用 container: debian:trixie 起容器，本脚本在容器内直接跑，不再 docker run
 #   - Flutter 走国内镜像 storage.flutter-io.cn（内网拉 storage.googleapis.com 会断流）
-#   - 版本号由调用方通过 VERSION 传入，与 apk 共用同一个 1.1.<run_number>
+#   - 版本号由调用方通过 VERSION 传入，与 apk 共用同一个 1.4.<run_number>
 # 由 .gitea/workflows/kelivo-agent-build.yml 的 deb job 调用，工作目录为仓库根。
 set -euo pipefail
 

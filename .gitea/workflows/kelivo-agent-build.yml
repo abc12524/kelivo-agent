@@ -231,7 +231,7 @@ jobs:
       - name: 📦 重命名 APK
         run: |
           set -euo pipefail
-          VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          VERSION="1.4.${GITHUB_RUN_NUMBER}"
           cd build/app/outputs/flutter-apk
           ls -l *.apk
           mv app-release.apk "Kelivo_android_${VERSION}_arm64-v8a.apk"
@@ -273,7 +273,7 @@ jobs:
       - name: 🏗️ 构建 Linux .deb（与 apk 同版本）
         run: |
           set -euo pipefail
-          export VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          export VERSION="1.4.${GITHUB_RUN_NUMBER}"
           export FLUTTER_DIR="/opt/hostedtoolcache/flutter/stable-${FLUTTER_VERSION}-x64"
           export PATH="${FLUTTER_DIR}/bin:${PATH}"
           bash .gitea/scripts/build-linux-deb.sh
@@ -286,7 +286,7 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          VERSION="1.1.${GITHUB_RUN_NUMBER}"
+          VERSION="1.4.${GITHUB_RUN_NUMBER}"
           TAG="${{ github.event.inputs.release_tag }}"
           if [ -z "${TAG}" ]; then TAG="v${VERSION}"; fi
           PRERELEASE="${{ github.event.inputs.prerelease }}"
