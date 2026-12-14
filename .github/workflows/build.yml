@@ -1,17 +1,17 @@
 name: Build Release (All Platforms)
 
 # 一次工作流产出全部平台产物，版本号统一跟随 Android：
-#   VERSION = 1.1.<CI 运行号>   （versionName，出现在所有产物文件名里）
+#   VERSION = 1.4.<CI 运行号>   （versionName，出现在所有产物文件名里）
 #   BUILD   = <CI 运行号>       （写入 pubspec 的 +build，即 Android versionCode）
-#   TAG     = v1.1.<CI 运行号>  （唯一 Release，三平台产物挂在同一个 tag 下）
-# 不再有 1.2.* / 1.3.* 这类分平台通道；客户端 update_provider 按安装包后缀挑下载。
+#   TAG     = v1.4.<CI 运行号>  （唯一 Release，三平台产物挂在同一个 tag 下）
+# 版本线固定为 1.4.x：跳过历史的 1.1.x（APK）/1.2.x（Windows）/1.3.x（Linux）分平台通道。
 
 env:
   # 必须用 stable 3.44：项目 Gradle 为 8.14，Flutter master 已要求 Gradle >= 9.3.1
   FLUTTER_VERSION: '3.44.x'
-  VERSION: 1.1.${{ github.run_number }}
+  VERSION: 1.4.${{ github.run_number }}
   BUILD_NUMBER: ${{ github.run_number }}
-  TAG: v1.1.${{ github.run_number }}
+  TAG: v1.4.${{ github.run_number }}
 
 on:
   workflow_dispatch:
@@ -35,7 +35,7 @@ on:
         type: boolean
 
       publish_release:
-        description: '发布到 Release（tag 自动为 v1.1.<CI 运行号>）'
+        description: '发布到 Release（tag 自动为 v1.4.<CI 运行号>）'
         required: false
         default: false
         type: boolean

@@ -52,8 +52,8 @@ class UpdateInfo {
 /// 更新源：本仓库 GitHub Releases。
 ///
 /// 所有平台的产物发布在同一个 Release 上，tag 统一为 `v<安卓版本号>`
-/// （形如 v1.1.123：版本号 = Android versionName，构建号 = Android versionCode）。
-/// 因此不再按 1.1/1.2/1.3 之类的平台通道筛选，而是取最新一条正式发布，
+/// （形如 v1.4.12：版本号 = Android versionName，构建号 = Android versionCode）。
+/// 不再按 1.1/1.2/1.3 之类的平台通道筛选，而是取最新一条正式发布，
 /// 再按安装包后缀挑出本平台可用的下载地址：
 /// - Android: .apk
 /// - Windows: .exe / .msi
@@ -119,28 +119,41 @@ class UpdateProvider extends ChangeNotifier {
     return null;
   }
 
-  /// 取主次版本号（major.minor），用于限定只跟同一条版本线比较。
-  /// 旧的分平台通道（1.2.x / 1.3.x）还留在 Releases 里，不限定会出现
-  /// Windows/Linux 客户端把 1.3.7 误判成比当前 1.1.x 更新。
-  String? _majorMinor(String version) {
+  /// 取主次版本号（major.minor），用于比较版本线高低。
+  List<int>? _versionLine(String version) {
     final parts = version.split('-').first.split('.');
     if (parts.length < 2) return null;
-    return '${parts[0]}.${parts[1]}';
+    final major = int.tryParse(parts[0]);
+    final minor = int.tryParse(parts[1]);
+    if (major == null || minor == null) return null;
+    return [major, minor];
   }
 
-  /// 取最新的一条正式发布，且必须带本平台可用的安装包、并与当前安装版本同一版本线。
-  /// Releases 列表本身按创建时间倒序，直接取第一条命中的即可。
-  Map<String, dynamic>? _pickRelease(List<dynamic> releases, String currentVersion) {
+  int _compareLine(List<int> a, List<int> b) =>
+      a[0] != b[0] ? a[0].compareTo(b[0]) : a[1].compareTo(b[1]);
+
+  /// 取最新的一条正式发布，要求：
+  /// 1) 带 .apk——安卓包是全平台发布的完整性标志，历史的 1.2.x/1.3.x 单平台通道因此被排除；
+  /// 2) 必须带本平台可用的安装包（.apk / .exe / .deb）；
+  /// 3) 版本线不低于当前安装版本，保证 1.1.x 的老客户端能升到 1.4.x，又不会被旧线拉回。
+  Map<String, dynamic>? _pickRelease(
+    List<dynamic> releases,
+    String currentVersion,
+  ) {
     final requiredAsset = _requiredAssetKey;
-    final line = _majorMinor(currentVersion);
+    final current = _versionLine(currentVersion);
     for (final item in releases) {
       if (item is! Map) continue;
       if (item['draft'] == true || item['prerelease'] == true) continue;
+      if (!_hasAsset(item, 'android')) continue;
       final tag = (item['tag_name'] ?? '').toString().trim();
       final version = (tag.startsWith('v') || tag.startsWith('V'))
           ? tag.substring(1)
           : tag;
-      if (line != null && _majorMinor(version) != line) continue;
+      final line = _versionLine(version);
+      if (current != null && line != null && _compareLine(line, current) < 0) {
+        continue;
+      }
       if (requiredAsset != null && !_hasAsset(item, requiredAsset)) continue;
       return Map<String, dynamic>.from(item);
     }
