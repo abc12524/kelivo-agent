@@ -168,18 +168,10 @@ void main() {
       expect(first, isNot(contains('- n20 ')));
 
       expect(await file.exists(), isTrue);
-      final pending = await inbox.allPendingEvents();
-      expect(pending.map((e) => e.id).toList(), [
-        'n20',
-        'n21',
-        'n22',
-        'n23',
-        'n24',
-      ]);
 
       final second = await inbox.takeBlock('conv-many');
+      expect(second, contains('后台任务状态变化（5 条）：'));
       expect(second, contains('- n24 '));
-      expect(await inbox.allPendingEvents(), isEmpty);
       expect(await file.exists(), isFalse);
     });
 
@@ -195,35 +187,6 @@ void main() {
 
       expect(await inbox.takeBlock('conv-bad'), isNull);
       expect(await file.exists(), isFalse);
-    });
-  });
-
-  group('BackgroundInbox allPendingEvents', () {
-    test('扫描所有会话但不消费，忽略 consumed 目录', () async {
-      final home = await _tempHome();
-      final inbox = BackgroundInbox(home: home.path);
-      await _writeInbox(home, 'conv-a', [_event(id: 'a1', name: 'alpha')]);
-      await _writeInbox(home, 'conv-b', [_event(id: 'b1', name: 'beta')]);
-      final consumedDir = Directory(
-        p.join(
-          home.path,
-          BackgroundInbox.inboxDirName,
-          BackgroundInbox.consumedDirName,
-        ),
-      );
-      await consumedDir.create(recursive: true);
-      await File(
-        p.join(consumedDir.path, 'conv-c.jsonl'),
-      ).writeAsString('${jsonEncode(_event(id: 'c1'))}\n');
-
-      final pending = await inbox.allPendingEvents();
-
-      expect(pending.map((e) => e.key).toSet(), {'conv-a:a1', 'conv-b:b1'});
-      expect(
-        pending.firstWhere((e) => e.id == 'a1').summaryLine,
-        contains('alpha'),
-      );
-      expect(await inbox.takeBlock('conv-a'), isNotNull);
     });
   });
 }

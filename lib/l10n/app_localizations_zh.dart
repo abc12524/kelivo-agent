@@ -1049,9 +1049,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationChatCompletedBody => '助手回复已生成';
 
   @override
-  String get backgroundTaskNotificationTitle => '后台任务提醒';
-
-  @override
   String get androidBackgroundNotificationTitle => 'Kelivo 正在运行';
 
   @override
@@ -6687,9 +6684,6 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get notificationChatCompletedBody => '助手回复已生成';
 
   @override
-  String get backgroundTaskNotificationTitle => '后台任务提醒';
-
-  @override
   String get androidBackgroundNotificationTitle => 'Kelivo 正在运行';
 
   @override
@@ -12323,9 +12317,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get notificationChatCompletedBody => '助手回覆已生成';
-
-  @override
-  String get backgroundTaskNotificationTitle => '後台任務提醒';
 
   @override
   String get androidBackgroundNotificationTitle => 'Kelivo 正在運行';

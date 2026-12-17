@@ -6,81 +6,6 @@ import 'package:path/path.dart' as p;
 
 import 'skill_env.dart';
 
-/// nohup_run 落终态时写入 inbox 的一条事件。
-class BackgroundTaskEvent {
-  const BackgroundTaskEvent({
-    required this.sessionId,
-    required this.id,
-    required this.name,
-    required this.state,
-    required this.exitCode,
-    required this.elapsed,
-    required this.timedOut,
-    required this.log,
-    required this.error,
-    required this.message,
-    required this.raw,
-  });
-
-  final String sessionId;
-  final String id;
-  final String? name;
-  final String state;
-  final Object? exitCode;
-  final num? elapsed;
-  final bool timedOut;
-  final String? log;
-  final String? error;
-  final String? message;
-  final Map<String, dynamic> raw;
-
-  String get key => '$sessionId:$id';
-
-  /// 通知用精简正文：优先使用技能渲染好的 message 首行。
-  String get summaryLine {
-    final msg = (message ?? '').trim();
-    if (msg.isNotEmpty) {
-      final first = msg.split(RegExp(r'\r?\n')).first.trim();
-      if (first.isNotEmpty) return first;
-    }
-    final parts = <String>[id];
-    final n = (name ?? '').trim();
-    if (n.isNotEmpty) parts.add('「$n」');
-    if (state.trim().isNotEmpty) parts.add(state.trim());
-    return parts.join(' ');
-  }
-
-  static BackgroundTaskEvent fromMap(
-    String sessionId,
-    Map<String, dynamic> map,
-  ) {
-    final rawElapsed = map['elapsed'];
-    num? elapsed;
-    if (rawElapsed is num) {
-      elapsed = rawElapsed;
-    } else if (rawElapsed != null) {
-      elapsed = num.tryParse(rawElapsed.toString());
-    }
-    final rawName = map['name'];
-    final rawLog = map['log'];
-    final rawError = map['error'];
-    final rawMessage = map['message'];
-    return BackgroundTaskEvent(
-      sessionId: sessionId,
-      id: (map['id'] ?? '').toString(),
-      name: rawName == null ? null : rawName.toString(),
-      state: (map['state'] ?? '?').toString(),
-      exitCode: map['exit_code'],
-      elapsed: elapsed,
-      timedOut: map['timed_out'] == true,
-      log: rawLog == null ? null : rawLog.toString(),
-      error: rawError == null ? null : rawError.toString(),
-      message: rawMessage == null ? null : rawMessage.toString(),
-      raw: map,
-    );
-  }
-}
-
 /// 后台任务事件收件箱（对齐 shell-tool `core/notify.py`）。
 ///
 /// 写端：nohup_run worker 追加 `<NOHUP_RUN_HOME>/inbox/<session>.jsonl`。
@@ -285,29 +210,5 @@ class BackgroundInbox {
     final rest = events.skip(maxEvents).toList(growable: false);
     await _consume(file, batch, rest);
     return formatBlock(batch);
-  }
-
-  /// 不消费地读取所有会话的待处理事件，供空闲提醒 watcher 使用。
-  Future<List<BackgroundTaskEvent>> allPendingEvents() async {
-    final dir = await _inboxDir();
-    if (!await dir.exists()) return const <BackgroundTaskEvent>[];
-    final out = <BackgroundTaskEvent>[];
-    List<FileSystemEntity> entries;
-    try {
-      entries = await dir.list().toList();
-    } catch (_) {
-      return const <BackgroundTaskEvent>[];
-    }
-    for (final entry in entries) {
-      if (entry is! File || !entry.path.toLowerCase().endsWith('.jsonl')) {
-        continue;
-      }
-      final safe = p.basenameWithoutExtension(entry.path);
-      final events = await _readEvents(entry);
-      for (final ev in events) {
-        out.add(BackgroundTaskEvent.fromMap(safe, ev));
-      }
-    }
-    return out;
   }
 }
