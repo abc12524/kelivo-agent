@@ -30,27 +30,27 @@ class PhoneTool extends ToolFamily {
   ];
 
   @override
-  String get description =>
-      '手机功能。子工具：${subs.map((s) => s.name).join(' / ')}。';
+  String get description => '手机功能。子工具：${subs.map((s) => s.name).join(' / ')}。';
 
   @override
-  Future<String> execute(Map<String, dynamic> args) => dispatchFamily(
-    tool: name,
-    subs: subs,
-    args: args,
-    onRun: (action, p) async {
-      switch (action) {
-        case 'system_info':
-          return DeviceToolsService.execute('get_system_info', const {});
-        case 'gps':
-          return DeviceToolsService.execute('get_gps_location', const {});
-        case 'notify':
-          return DeviceToolsService.execute('send_notification', p);
-        case 'sound':
-          return DeviceToolsService.execute('play_sound', p);
-        default:
-          return unknownSubTool(name, action, subs);
-      }
-    },
-  );
+  Future<String> execute(Map<String, dynamic> args, {String? sessionId}) =>
+      dispatchFamily(
+        tool: name,
+        subs: subs,
+        args: args,
+        onRun: (action, p) async {
+          switch (action) {
+            case 'system_info':
+              return DeviceToolsService.execute('get_system_info', const {});
+            case 'gps':
+              return DeviceToolsService.execute('get_gps_location', const {});
+            case 'notify':
+              return DeviceToolsService.execute('send_notification', p);
+            case 'sound':
+              return DeviceToolsService.execute('play_sound', p);
+            default:
+              return unknownSubTool(name, action, subs);
+          }
+        },
+      );
 }

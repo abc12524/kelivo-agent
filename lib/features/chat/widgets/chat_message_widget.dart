@@ -2987,9 +2987,10 @@ class _ChatMessageWidgetState extends State<ChatMessageWidget> {
   Widget build(BuildContext context) {
     final injected =
         widget.message.role == ChatMessage.roleInjectUser ||
-        MessageBuilderService.isOpenVikingInjectionContent(
-          widget.message.content,
-        );
+        (widget.message.role == 'user' &&
+            MessageBuilderService.isOpenVikingInjectionContent(
+              widget.message.content,
+            ));
     if (injected) {
       final showInjected = context.watch<OpenVikingProvider>().showInjected;
       if (!showInjected) return const SizedBox.shrink();

@@ -55,7 +55,7 @@ class ChatSuggestionService {
           (m) =>
               (m.role == 'user' || m.role == 'assistant') &&
               m.content.trim().isNotEmpty &&
-              !Recall.isInjectedContent(m.content),
+              !Recall.isInjectedMessage(m.role, m.content),
         )
         .toList();
     final selected = recent.length > maxMessages

@@ -114,6 +114,69 @@ void main() {
 
       expect(text, 'Assistant: answer');
     });
+
+    test('压缩文本保留正文引用注入标签的 assistant 回复', () {
+      final text = buildConversationTextForCompression([
+        _message(id: 'u1', role: 'user', content: '解释 nohup_run'),
+        _message(
+          id: 'a1',
+          role: 'assistant',
+          content:
+              '协议示例：<available_skills> 与 <user_tips>，以及中段 <system-reminder>。',
+        ),
+        _message(
+          id: 'i1',
+          role: ChatMessage.roleInjectUser,
+          content:
+              '<system-reminder>\n<user_tips>\n内部提示\n</user_tips>\n</system-reminder>',
+        ),
+      ]);
+
+      expect(text, contains('Assistant: 协议示例：<available_skills>'));
+      expect(text, isNot(contains('内部提示')));
+    });
+  });
+
+  group('buildConversationTextForTitle', () {
+    test('标题源保留引用协议标签的 assistant 正文，只排除真实注入消息', () {
+      final text = buildConversationTextForTitle([
+        _message(id: 'u1', role: 'user', content: '使用 nohup_run 复刻后台任务'),
+        _message(
+          id: 'a1',
+          role: 'assistant',
+          content: '方案会用到 <system-reminder>、<available_skills> 和 <user_tips>。',
+        ),
+        _message(
+          id: 'i1',
+          role: ChatMessage.roleInjectUser,
+          content:
+              '<system-reminder>\n<available_skills>\n- `nohup_run`\n</available_skills>\n</system-reminder>',
+        ),
+        _message(
+          id: 'legacy',
+          role: 'user',
+          content:
+              '<system-reminder>\n<user_tips>\n旧版注入\n</user_tips>\n</system-reminder>',
+        ),
+      ]);
+
+      expect(text, contains('User: 使用 nohup_run 复刻后台任务'));
+      expect(text, contains('Assistant: 方案会用到 <system-reminder>'));
+      expect(text, contains('<available_skills>'));
+      expect(text, isNot(contains('旧版注入')));
+      expect(text, isNot(contains('- `nohup_run`')));
+    });
+
+    test('正文中段提到标签的普通用户消息仍进入标题源', () {
+      final text = buildConversationTextForTitle([
+        _message(
+          id: 'u1',
+          role: 'user',
+          content: '请解释 <available_skills> 这个标签',
+        ),
+      ]);
+      expect(text, 'User: 请解释 <available_skills> 这个标签');
+    });
   });
 
   group('HomeViewModel.computeClearContextRemainingMessageCount', () {

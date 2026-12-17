@@ -138,5 +138,5 @@ abstract class ToolFamily {
   String get description;
   List<SubTool> get subs;
   Map<String, dynamic> get parameters => familyParameters(subs);
-  Future<String> execute(Map<String, dynamic> args);
+  Future<String> execute(Map<String, dynamic> args, {String? sessionId});
 }

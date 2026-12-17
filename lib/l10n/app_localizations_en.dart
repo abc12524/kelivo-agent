@@ -1089,6 +1089,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Assistant reply has been generated';
 
   @override
+  String get backgroundTaskNotificationTitle => 'Background task update';
+
+  @override
   String get androidBackgroundNotificationTitle => 'Kelivo is running';
 
   @override

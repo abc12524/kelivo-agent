@@ -51,13 +51,21 @@ String buildCompressContextContent(
 String buildConversationTextForCompression(List<ChatMessage> messages) {
   return messages
       .where((m) => m.content.trim().isNotEmpty)
-      .where(
-        (m) =>
-            m.role != ChatMessage.roleInjectUser &&
-            !Recall.isInjectedContent(m.content),
-      )
+      .where((m) => !Recall.isInjectedMessage(m.role, m.content))
       .map(
         (m) => '${m.role == "assistant" ? "Assistant" : "User"}: ${m.content}',
+      )
+      .join('\n\n');
+}
+
+/// 生成标题所用的对话文本：过滤真实注入消息，但保留正文提到协议标签的
+/// assistant 回复。
+String buildConversationTextForTitle(List<ChatMessage> messages) {
+  return messages
+      .where((m) => m.content.isNotEmpty)
+      .where((m) => !Recall.isInjectedMessage(m.role, m.content))
+      .map(
+        (m) => '${m.role == 'assistant' ? 'Assistant' : 'User'}: ${m.content}',
       )
       .join('\n\n');
 }
@@ -1228,18 +1236,7 @@ class HomeViewModel extends ChangeNotifier {
         ? msgs.sublist(tIndex)
         : msgs;
     final List<ChatMessage> source = collapseVersions(sourceAll);
-    final joined = source
-        .where((m) => m.content.isNotEmpty)
-        .where(
-          (m) =>
-              m.role != ChatMessage.roleInjectUser &&
-              !Recall.isInjectedContent(m.content),
-        )
-        .map(
-          (m) =>
-              '${m.role == 'assistant' ? 'Assistant' : 'User'}: ${m.content}',
-        )
-        .join('\n\n');
+    final joined = buildConversationTextForTitle(source);
     final content = joined.length > 3000 ? joined.substring(0, 3000) : joined;
     final locale = Localizations.localeOf(_contextProvider).toLanguageTag();
 
@@ -1335,7 +1332,7 @@ class HomeViewModel extends ChangeNotifier {
           (m) =>
               m.role == 'user' &&
               m.content.trim().isNotEmpty &&
-              !Recall.isInjectedContent(m.content),
+              !Recall.isInjectedMessage(m.role, m.content),
         )
         .toList();
 
@@ -1355,7 +1352,7 @@ class HomeViewModel extends ChangeNotifier {
           (m) =>
               m.role == 'user' &&
               m.content.trim().isNotEmpty &&
-              !Recall.isInjectedContent(m.content),
+              !Recall.isInjectedMessage(m.role, m.content),
         )
         .length;
 

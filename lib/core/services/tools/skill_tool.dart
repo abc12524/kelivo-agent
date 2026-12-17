@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../../../utils/app_directories.dart';
 import '../device_tools_service.dart';
+import 'skill_env.dart';
 import 'tool_family.dart';
 
 /// 已注册 skill 的元信息（解析脚本头部得到）。
@@ -59,7 +60,11 @@ class SkillTool extends ToolFamily {
 
   @override
   List<SubTool> get subs => const [
-    SubTool('delete', '删除（注销）某个 skill 脚本', 'delete: 需 params.skill = 要删除的 skill 名'),
+    SubTool(
+      'delete',
+      '删除（注销）某个 skill 脚本',
+      'delete: 需 params.skill = 要删除的 skill 名',
+    ),
   ];
 
   // 工具 schema 必须完全静态：不包含任何 skill 名称/说明，避免安装/删除 skill 时破坏前缀缓存。
@@ -103,8 +108,7 @@ class SkillTool extends ToolFamily {
 
     // 每个技能是一个目录：skills/<名>/skill.py 为入口
     final entries = <File>[];
-    final children = dir.listSync()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final children = dir.listSync()..sort((a, b) => a.path.compareTo(b.path));
     for (final e in children) {
       if (e is! Directory) continue;
       final seg = e.uri.pathSegments.last;
@@ -187,8 +191,33 @@ class SkillTool extends ToolFamily {
     return dir;
   }
 
+  /// 需要会话上下文的 skill：执行时额外注入 `_ctx.session_id`。
+  /// 目前仅 nohup_run（worker 会把完成事件写进该会话的 inbox）。
+  static const Set<String> ctxSkills = {'nohup_run'};
+
+  /// 组装传给 `_skill_runner.py` 的 request；抽成纯函数便于单测。
+  static Map<String, dynamic> buildRunnerRequest({
+    required String skill,
+    required Map<String, dynamic> arguments,
+    String? sessionId,
+    required String nohupRunHome,
+  }) {
+    final effective = Map<String, dynamic>.from(arguments);
+    final sid = (sessionId ?? '').trim();
+    if (sid.isNotEmpty && ctxSkills.contains(skill)) {
+      effective['_ctx'] = {'session_id': sid};
+    }
+    final home = nohupRunHome.trim();
+    return {
+      'action': 'run',
+      'skill': skill,
+      'arguments': effective,
+      if (home.isNotEmpty) 'env': {SkillEnv.nohupRunHomeKey: home},
+    };
+  }
+
   @override
-  Future<String> execute(Map<String, dynamic> args) async {
+  Future<String> execute(Map<String, dynamic> args, {String? sessionId}) async {
     await ensureScanned();
     final action = (args['action'] as String?)?.trim() ?? '';
 
@@ -209,7 +238,8 @@ class SkillTool extends ToolFamily {
           .join(', ');
       return jsonEncode({
         'status': 'error',
-        'error': "未知 skill '$action'，可用: ${available.isEmpty ? '(空)' : available}",
+        'error':
+            "未知 skill '$action'，可用: ${available.isEmpty ? '(空)' : available}",
       });
     }
 
@@ -229,7 +259,7 @@ class SkillTool extends ToolFamily {
     }
 
     // 执行 skill
-    return _run(action, familyParams(args));
+    return _run(action, familyParams(args), sessionId: sessionId);
   }
 
   SkillMeta? _findByName(String name) {
@@ -279,15 +309,27 @@ class SkillTool extends ToolFamily {
     });
   }
 
-  Future<String> _run(String skill, Map<String, dynamic> arguments) async {
+  Future<String> _run(
+    String skill,
+    Map<String, dynamic> arguments, {
+    String? sessionId,
+  }) async {
     final dir = await _skillsDir();
     final runner = File('${dir.path}/_skill_runner.py');
     if (!runner.existsSync()) {
       return jsonEncode({'status': 'error', 'error': 'skill runner 未部署'});
     }
     final reqFile = File('${dir.path}/.request.json');
+    final nohupRunHome = await SkillEnv.resolveNohupRunHome();
     reqFile.writeAsStringSync(
-      jsonEncode({'action': 'run', 'skill': skill, 'arguments': arguments}),
+      jsonEncode(
+        buildRunnerRequest(
+          skill: skill,
+          arguments: arguments,
+          sessionId: sessionId,
+          nohupRunHome: nohupRunHome,
+        ),
+      ),
     );
 
     final code =

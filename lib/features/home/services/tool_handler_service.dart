@@ -382,6 +382,7 @@ class ToolHandlerService {
     Assistant? assistant, {
     ToolApprovalService? approvalService,
     AskUserInteractionService? askUserService,
+    String? conversationId,
   }) {
     final mcp = contextProvider.read<McpProvider>();
     final toolSvc = contextProvider.read<McpToolService>();
@@ -440,7 +441,10 @@ class ToolHandlerService {
           return await PhoneTool.instance.execute(args);
         }
         if (name == SkillTool.instance.name) {
-          return await SkillTool.instance.execute(args);
+          return await SkillTool.instance.execute(
+            args,
+            sessionId: conversationId,
+          );
         }
         if (name == SkillHubTool.instance.name) {
           return await SkillHubTool.instance.execute(args);
@@ -479,8 +483,8 @@ class ToolHandlerService {
         // MCP tools must run before device tools, otherwise the native
         // MethodChannel (app.tools) fallthrough intercepts MCP tool names
         // (e.g. s3_list_buckets) before they can reach the MCP engine.
-        final selectedMpcIds =
-            (assistant?.mcpServerIds ?? const <String>[]).toSet();
+        final selectedMpcIds = (assistant?.mcpServerIds ?? const <String>[])
+            .toSet();
         final isMcpTool = mcp.connectedServers
             .where((s) => selectedMpcIds.contains(s.id))
             .any((s) => s.tools.any((t) => t.enabled && t.name == name));

@@ -1,3 +1,5 @@
+import '../../models/chat_message.dart';
+
 /// OpenViking 自动记忆的纯策略实现（对齐 android-agent 的 Recall.kt）：
 ///  - 召回块与 skill 名单的统一包裹格式
 ///  - 每步召回的 query 构造（仅 assistant 的 reasoning / content）
@@ -46,9 +48,7 @@ class Recall {
     required bool delta,
   }) {
     final header = delta ? '以下为新增可用 skill：\n' : '';
-    final items = skills
-        .map((s) => '- `${s.$1}`: ${s.$2}')
-        .join('\n');
+    final items = skills.map((s) => '- `${s.$1}`: ${s.$2}').join('\n');
     return '$skillMark\n$header$items\n$skillMarkClose';
   }
 
@@ -85,14 +85,28 @@ class Recall {
         .toList();
   }
 
-  /// 是否为注入内容（skill 名单 / 召回 / user_tips，含旧版 user 前缀格式）。
+  /// 是否为注入**消息**：角色优先，仅兼容旧版 `role=user` 的注入前缀。
+  ///
+  /// assistant / tool 正文即使引用 `<available_skills>` 等标签也永远不算注入，
+  /// 避免把正常回复当成系统注入隐藏或从标题/导出/上传上下文中剔除。
+  static bool isInjectedMessage(String role, String content) {
+    if (role == ChatMessage.roleInjectUser) return true;
+    if (role != 'user') return false;
+    return isInjectedContent(content);
+  }
+
+  /// 内容本身是否为注入包裹格式（只认消息开头的注入块）。
+  ///
+  /// 不能用全文 contains：模型正文/用户提问里引用协议标签会被误判。
+  /// 调用方应优先用 [isInjectedMessage] 做角色判断；此方法只用于识别旧版
+  /// `role=user` 注入消息或 API 层已统一成 user 的注入内容。
   static bool isInjectedContent(String text) {
-    return text.startsWith(reminderOpen) ||
-        text.startsWith(legacyRecallPrefix) ||
-        text.contains(recallMarker) ||
-        text.contains(skillMark) ||
-        text.contains(ovBlockOpen) ||
-        text.contains(userTipsOpen);
+    final normalized = text.trimLeft();
+    return normalized.startsWith(reminderOpen) ||
+        normalized.startsWith(legacyRecallPrefix) ||
+        normalized.startsWith(skillMark) ||
+        normalized.startsWith(ovBlockOpen) ||
+        normalized.startsWith(userTipsOpen);
   }
 
   static final RegExp _skillNameRe = RegExp(r'`([A-Za-z0-9_\-]{1,64})`');

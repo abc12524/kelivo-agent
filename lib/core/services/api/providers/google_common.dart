@@ -41,6 +41,25 @@ List<Map<String, dynamic>> _buildGeminiToolsArray({
   return toolsArr;
 }
 
+/// 提取 Gemini 一轮回复中的 reasoning / text，供工具轮边界的 step recall 使用。
+({String reasoning, String text}) _googleStepTextFromParts(
+  List<dynamic> parts,
+) {
+  final reasoning = StringBuffer();
+  final text = StringBuffer();
+  for (final raw in parts) {
+    if (raw is! Map) continue;
+    final t = (raw['text'] ?? '').toString();
+    if (t.isEmpty) continue;
+    if (raw['thought'] == true) {
+      reasoning.write(t);
+    } else {
+      text.write(t);
+    }
+  }
+  return (reasoning: reasoning.toString(), text: text.toString());
+}
+
 bool _isGemma4Model(String modelId) {
   return RegExp(
     r'(^|[/:_-])gemma[-_]?4([._-]|$)',
@@ -258,6 +277,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
   int? maxTokens,
   List<Map<String, dynamic>>? tools,
   ToolCallHandler? onToolCall,
+  StepRecallCallback? onStepRecall,
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
   bool stream = true,
@@ -278,6 +298,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
       maxTokens: maxTokens,
       tools: tools,
       onToolCall: onToolCall,
+      onStepRecall: onStepRecall,
       extraHeaders: extraHeaders,
       extraBody: extraBody,
       stream: stream,
@@ -363,8 +384,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
       final bool canParseTextMedia = roleRaw != 'assistant';
       final hasMarkdownImages =
           canParseTextMedia && raw.contains('![') && raw.contains('](');
-      final hasCustomImages =
-          canParseTextMedia && raw.contains('[image:');
+      final hasCustomImages = canParseTextMedia && raw.contains('[image:');
       final hasAttachedImages =
           isLast && role == 'user' && (userImagePaths?.isNotEmpty == true);
       if (hasMarkdownImages || hasCustomImages || hasAttachedImages) {
@@ -640,6 +660,19 @@ Stream<ChatStreamChunk> _sendGoogleStream(
           {'role': 'model', 'parts': parts},
           {'role': 'user', 'parts': responseParts},
         ];
+        final step = _googleStepTextFromParts(parts);
+        final recall = await onStepRecall?.call(step.reasoning, step.text);
+        if (recall != null && recall.trim().isNotEmpty) {
+          currentContents = [
+            ...currentContents,
+            {
+              'role': 'user',
+              'parts': [
+                {'text': recall},
+              ],
+            },
+          ];
+        }
         continue;
       }
       // Emit server-side code execution parts as tool cards.
@@ -808,8 +841,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
     final bool canParseTextMedia = roleRaw != 'assistant';
     final hasMarkdownImages =
         canParseTextMedia && raw.contains('![') && raw.contains('](');
-    final hasCustomImages =
-        canParseTextMedia && raw.contains('[image:');
+    final hasCustomImages = canParseTextMedia && raw.contains('[image:');
     final hasAttachedImages =
         isLast && role == 'user' && (userImagePaths?.isNotEmpty == true);
 
@@ -980,7 +1012,12 @@ Stream<ChatStreamChunk> _sendGoogleStream(
     return out;
   }
 
+  final roundReasoningForRecall = StringBuffer();
+  final roundTextForRecall = StringBuffer();
+
   while (true) {
+    roundReasoningForRecall.clear();
+    roundTextForRecall.clear();
     TokenUsage? roundUsage;
     final defaultMaxOutputTokens = _defaultGeminiMaxOutputTokens(
       upstreamModelId,
@@ -1478,6 +1515,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
             }
 
             if (reasoningDelta.isNotEmpty) {
+              roundReasoningForRecall.write(reasoningDelta);
               yield ChatStreamChunk(
                 content: '',
                 reasoning: reasoningDelta,
@@ -1488,6 +1526,7 @@ Stream<ChatStreamChunk> _sendGoogleStream(
             }
             if (textDelta.isNotEmpty) {
               textDelta = await sanitizeTextIfNeeded(textDelta);
+              roundTextForRecall.write(textDelta);
               yield ChatStreamChunk(
                 content: textDelta,
                 isDone: false,
@@ -1661,6 +1700,18 @@ Stream<ChatStreamChunk> _sendGoogleStream(
           ],
         });
       }
+    }
+    final recall = await onStepRecall?.call(
+      roundReasoningForRecall.toString(),
+      roundTextForRecall.toString(),
+    );
+    if (recall != null && recall.trim().isNotEmpty) {
+      convo.add({
+        'role': 'user',
+        'parts': [
+          {'text': recall},
+        ],
+      });
     }
     // Continue while(true) for next round
   }

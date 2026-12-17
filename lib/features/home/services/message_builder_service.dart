@@ -505,9 +505,10 @@ class MessageBuilderService {
   }
 
   static bool _isOpenVikingInjection(Map<String, dynamic> message) {
-    return isOpenVikingInjectionContent(
-      (message['content'] ?? '').toString(),
-    );
+    // 注入块在 API 层统一以 user 角色发送；assistant / tool 正文即使引用
+    // <available_skills> 等标签也不能被当作注入内容跳过。
+    if ((message['role'] ?? '').toString() != 'user') return false;
+    return isOpenVikingInjectionContent((message['content'] ?? '').toString());
   }
 
   /// Default OCR text wrapper

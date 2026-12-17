@@ -49,7 +49,10 @@ class SystemTool extends ToolFamily {
   String get description => '系统与远程执行。子工具：${subsBrief(subs)}。';
 
   @override
-  Future<String> execute(Map<String, dynamic> args) => dispatchFamily(
+  Future<String> execute(
+    Map<String, dynamic> args, {
+    String? sessionId,
+  }) => dispatchFamily(
     tool: name,
     subs: subs,
     args: args,

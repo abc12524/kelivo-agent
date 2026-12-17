@@ -67,6 +67,34 @@ void main() {
   );
 
   testWidgets(
+    'assistant reply quoting injection tags remains visible without OpenVikingProvider',
+    (tester) async {
+      const content =
+          '协议标签 `<system-reminder>`、`<available_skills>`、'
+          '`<user_tips>` 只是正文示例；助手回复应当继续显示。';
+      await tester.pumpWidget(
+        _buildHarness(
+          child: ChatMessageWidget(
+            message: ChatMessage(
+              id: 'assistant-quotes-injection-tags',
+              role: 'assistant',
+              content: content,
+              conversationId: 'conversation-injection-tags',
+            ),
+            showModelIcon: false,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(_allRichTextPlainText(tester), contains('助手回复应当继续显示。'));
+      final size = tester.getSize(find.byType(ChatMessageWidget));
+      expect(size.height, greaterThan(0));
+    },
+  );
+
+  testWidgets(
     'ChatMessageWidget keeps unfinished streaming Mermaid in the Mermaid block',
     (tester) async {
       addTearDown(MermaidImageCache.clear);

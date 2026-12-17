@@ -464,6 +464,7 @@
   "androidBackgroundOptionOff": "Off",
   "notificationChatCompletedTitle": "Generation complete",
   "notificationChatCompletedBody": "Assistant reply has been generated",
+  "backgroundTaskNotificationTitle": "Background task update",
   "androidBackgroundNotificationTitle": "Kelivo is running",
   "androidBackgroundNotificationText": "Keeping chat generation alive in background",
   "assistantEditEmojiDialogTitle": "Choose Emoji",

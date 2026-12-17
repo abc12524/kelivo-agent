@@ -275,11 +275,7 @@ class OpenVikingService {
   // ========== 保存记忆（对齐 android-agent：replace 失败 404/NOT_FOUND 时重试 create） ==========
 
   /// 保存记忆到 `viking://user/<user>/peers/<peer>/memories/<category>/<name>.md`。
-  Future<String> remember(
-    String category,
-    String name,
-    String content,
-  ) async {
+  Future<String> remember(String category, String name, String content) async {
     if (baseUrl.isEmpty) return '{"error": "OpenViking 未配置"}';
     final cat = category.trim().isEmpty ? 'entities' : category.trim();
     final nm = name.trim().isEmpty ? 'untitled' : name.trim();
@@ -330,7 +326,9 @@ class OpenVikingService {
     try {
       final resp = await _client
           .get(
-            _endpoint('/api/v1/content/read?uri=${Uri.encodeComponent(target)}'),
+            _endpoint(
+              '/api/v1/content/read?uri=${Uri.encodeComponent(target)}',
+            ),
             headers: _headers,
           )
           .timeout(const Duration(seconds: 15));
@@ -379,7 +377,9 @@ class OpenVikingService {
       final suffix = recursive ? '&recursive=true' : '';
       final resp = await _client
           .get(
-            _endpoint('/api/v1/fs/tree?uri=${Uri.encodeComponent(target)}$suffix'),
+            _endpoint(
+              '/api/v1/fs/tree?uri=${Uri.encodeComponent(target)}$suffix',
+            ),
             headers: _headers,
           )
           .timeout(const Duration(seconds: 15));
@@ -428,9 +428,7 @@ class OpenVikingService {
       final suffix = recursive ? '&recursive=true' : '';
       final response = await _client
           .delete(
-            _endpoint(
-              '/api/v1/fs?uri=${Uri.encodeComponent(target)}$suffix',
-            ),
+            _endpoint('/api/v1/fs?uri=${Uri.encodeComponent(target)}$suffix'),
             headers: _headers,
           )
           .timeout(const Duration(seconds: 15));
@@ -554,9 +552,8 @@ class OpenVikingService {
     final out = <Map<String, dynamic>>[];
     for (final m in messages) {
       var c = m.content;
-      if (m.role == ChatMessage.roleInjectUser) continue;
-      if (Recall.isInjectedContent(c)) continue;
       if (m.role != 'user' && m.role != 'assistant') continue;
+      if (Recall.isInjectedMessage(m.role, c)) continue;
       c = c.length > 4000 ? c.substring(0, 4000) : c;
       final textCaptured = _shouldCapture(c, m.role);
 

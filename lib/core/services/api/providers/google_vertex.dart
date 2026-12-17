@@ -12,6 +12,7 @@ Stream<ChatStreamChunk> _sendGoogleVertexStream(
   int? maxTokens,
   List<Map<String, dynamic>>? tools,
   ToolCallHandler? onToolCall,
+  StepRecallCallback? onStepRecall,
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
   bool stream = true,
@@ -29,6 +30,7 @@ Stream<ChatStreamChunk> _sendGoogleVertexStream(
     maxTokens: maxTokens,
     tools: tools,
     onToolCall: onToolCall,
+    onStepRecall: onStepRecall,
     extraHeaders: extraHeaders,
     extraBody: extraBody,
     stream: stream,
@@ -125,6 +127,7 @@ Stream<ChatStreamChunk> _sendGoogleVertexClaudeStream({
   int? maxTokens,
   List<Map<String, dynamic>>? tools,
   ToolCallHandler? onToolCall,
+  StepRecallCallback? onStepRecall,
   Map<String, String>? extraHeaders,
   Map<String, dynamic>? extraBody,
   bool stream = true,
@@ -477,6 +480,14 @@ Stream<ChatStreamChunk> _sendGoogleVertexClaudeStream({
         final assistantMsg = {'role': 'assistant', 'content': assistantBlocks};
         final userToolMsg = {'role': 'user', 'content': results};
         convo = [...convo, assistantMsg, userToolMsg];
+        final step = _claudeStepText(assistantBlocks);
+        final recall = await onStepRecall?.call(step.reasoning, step.text);
+        if (recall != null && recall.trim().isNotEmpty) {
+          convo = [
+            ...convo,
+            {'role': 'user', 'content': recall},
+          ];
+        }
         continue; // next round
       }
       // No tool use -> return final text
@@ -923,5 +934,13 @@ Stream<ChatStreamChunk> _sendGoogleVertexClaudeStream({
       {'role': 'assistant', 'content': assistantBlocks},
       {'role': 'user', 'content': toolResultsBlocks},
     ];
+    final step = _claudeStepText(assistantBlocks);
+    final recall = await onStepRecall?.call(step.reasoning, step.text);
+    if (recall != null && recall.trim().isNotEmpty) {
+      convo = [
+        ...convo,
+        {'role': 'user', 'content': recall},
+      ];
+    }
   }
 }

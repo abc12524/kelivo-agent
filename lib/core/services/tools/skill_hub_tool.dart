@@ -58,11 +58,7 @@ class SkillHubTool extends ToolFamily {
       '重新启用已下线技能',
       'enable: 需 params.name；改写头部 # status: enable',
     ),
-    SubTool(
-      'remove',
-      '删除本地技能（卸载）',
-      'remove: 需 params.name；直接删除技能文件',
-    ),
+    SubTool('remove', '删除本地技能（卸载）', 'remove: 需 params.name；直接删除技能文件'),
   ];
 
   @override
@@ -70,7 +66,7 @@ class SkillHubTool extends ToolFamily {
       '远程技能仓库（GitHub / Gitea）。子工具：list / install / disable / enable / remove。';
 
   @override
-  Future<String> execute(Map<String, dynamic> args) async {
+  Future<String> execute(Map<String, dynamic> args, {String? sessionId}) async {
     return dispatchFamily(
       tool: name,
       subs: subs,
@@ -280,18 +276,16 @@ class SkillHubTool extends ToolFamily {
 
     if (written.isEmpty) {
       tmp.deleteSync(recursive: true);
-      return jsonEncode({
-        'status': 'error',
-        'error': "技能 '$path' 目录为空或未找到文件",
-      });
+      return jsonEncode({'status': 'error', 'error': "技能 '$path' 目录为空或未找到文件"});
     }
 
     final dest = Directory('${dir.path}/$name');
     final overwrite = dest.existsSync();
     // 覆盖安装：备份本地 config.json（若有），避免被模板重置
     final configFile = File('${dest.path}/config.json');
-    final savedConfig =
-        configFile.existsSync() ? configFile.readAsBytesSync() : null;
+    final savedConfig = configFile.existsSync()
+        ? configFile.readAsBytesSync()
+        : null;
     if (dest.existsSync()) dest.deleteSync(recursive: true);
     try {
       tmp.renameSync(dest.path);

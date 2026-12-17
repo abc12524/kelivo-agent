@@ -2099,6 +2099,12 @@ abstract class AppLocalizations {
   /// **'Assistant reply has been generated'**
   String get notificationChatCompletedBody;
 
+  /// No description provided for @backgroundTaskNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Background task update'**
+  String get backgroundTaskNotificationTitle;
+
   /// No description provided for @androidBackgroundNotificationTitle.
   ///
   /// In en, this message translates to:

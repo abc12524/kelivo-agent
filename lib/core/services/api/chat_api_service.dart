@@ -57,7 +57,7 @@ Future<List<Map<String, dynamic>>> _appendStepRecall(
   StepRecallCallback? onStepRecall,
 ) async {
   if (onStepRecall == null) return messages;
-  if (reasoning.trim().isEmpty && content.trim().isEmpty) return messages;
+  // 即使本轮没有文本（纯工具轮），也要给回调机会消费后台任务事件。
   String? injected;
   try {
     injected = await onStepRecall(reasoning, content);
@@ -717,6 +717,7 @@ class ChatApiService {
             maxTokens: maxTokens,
             tools: tools,
             onToolCall: onToolCall,
+            onStepRecall: onStepRecall,
             extraHeaders: sessionHeaders,
             extraBody: extraBody,
             stream: stream,
@@ -734,6 +735,7 @@ class ChatApiService {
             maxTokens: maxTokens,
             tools: tools,
             onToolCall: onToolCall,
+            onStepRecall: onStepRecall,
             extraHeaders: sessionHeaders,
             extraBody: extraBody,
             stream: stream,
@@ -751,6 +753,7 @@ class ChatApiService {
             maxTokens: maxTokens,
             tools: tools,
             onToolCall: onToolCall,
+            onStepRecall: onStepRecall,
             extraHeaders: sessionHeaders,
             extraBody: extraBody,
             stream: stream,

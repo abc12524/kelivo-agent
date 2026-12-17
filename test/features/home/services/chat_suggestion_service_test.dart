@@ -81,6 +81,33 @@ void main() {
       expect(content, contains('message 89'));
       expect(content, contains('message 99'));
     });
+
+    test('保留正文引用注入标签的 assistant 消息，排除真实注入消息', () {
+      final content = ChatSuggestionService.buildContent([
+        ChatMessage(
+          id: 'u1',
+          role: 'user',
+          content: '解释 nohup_run',
+          conversationId: 'conversation-1',
+        ),
+        ChatMessage(
+          id: 'a1',
+          role: 'assistant',
+          content: '正文引用 <available_skills> 与 <user_tips>。',
+          conversationId: 'conversation-1',
+        ),
+        ChatMessage(
+          id: 'i1',
+          role: ChatMessage.roleInjectUser,
+          content:
+              '<system-reminder>\n<user_tips>\n隐藏注入\n</user_tips>\n</system-reminder>',
+          conversationId: 'conversation-1',
+        ),
+      ]);
+
+      expect(content, contains('Assistant: 正文引用 <available_skills>'));
+      expect(content, isNot(contains('隐藏注入')));
+    });
   });
 }
 

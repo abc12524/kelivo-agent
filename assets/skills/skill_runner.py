@@ -203,7 +203,14 @@ def _load_module(meta):
     return module
 
 
-def act_run(skill, arguments):
+def act_run(skill, arguments, env=None):
+    # 环境变量必须在 _load_module 之前写入：nohup_run/skill.py 在 import 时读取
+    # NOHUP_RUN_HOME 计算 HOME；worker 子进程随后继承该环境变量。
+    if isinstance(env, dict):
+        for k, v in env.items():
+            key = str(k or "").strip()
+            if key and v is not None:
+                os.environ.setdefault(key, str(v))
     meta = REGISTRY.get(skill)
     if not meta:
         return error(
@@ -288,7 +295,7 @@ def main():
         elif action == "usage":
             out = act_usage(req.get("skill") or "")
         elif action == "run":
-            out = act_run(req.get("skill") or "", req.get("arguments"))
+            out = act_run(req.get("skill") or "", req.get("arguments"), req.get("env"))
         elif action == "delete":
             out = act_delete(req.get("skill") or "")
         else:

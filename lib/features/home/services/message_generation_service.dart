@@ -23,6 +23,7 @@ import 'tool_approval_service.dart';
 import '../../../core/providers/openviking_provider.dart';
 import '../../../core/services/openviking/recall.dart';
 import '../../../core/services/openviking/recall_engine.dart';
+import '../../../core/services/tools/background_inbox.dart';
 import '../../../core/services/tools/skill_tool.dart';
 
 /// Callback types for UI updates from MessageGenerationService
@@ -224,6 +225,7 @@ class MessageGenerationService {
             assistant,
             approvalService: approvalService,
             askUserService: askUserService,
+            conversationId: currentConversation?.id,
           )
         : null;
 
@@ -277,13 +279,26 @@ class MessageGenerationService {
     } catch (_) {}
   }
 
-  /// 每轮注入：skill 名单 + 问题召回 + user_tips 合并为一条 inject_user 消息。
-  /// 没有工具轮数限制，因此不注入轮次与耗尽警告。
+  /// 每轮注入：后台任务完成事件 + skill 名单 + 问题召回 + user_tips
+  /// 合并为一条 inject_user 消息。没有工具轮数限制，因此不注入轮次与耗尽警告。
   Future<ChatMessage?> prepareTurnInjection({
     required String conversationId,
     required String query,
     required bool recallEnabled,
   }) async {
+    final blocks = <String>[];
+
+    // 先消费 nohup_run inbox：即使 OV 未配置 / skill 扫描失败，后台任务结果
+    // 也必须进入模型上下文。
+    try {
+      final backgroundBlock = await BackgroundInbox.instance.takeBlock(
+        conversationId,
+      );
+      if (backgroundBlock != null && backgroundBlock.trim().isNotEmpty) {
+        blocks.add(backgroundBlock);
+      }
+    } catch (_) {}
+
     try {
       final ov = contextProvider.read<OpenVikingProvider>();
       final injected = chatService
@@ -292,7 +307,6 @@ class MessageGenerationService {
           .map((m) => m.content)
           .toList(growable: false);
 
-      final blocks = <String>[];
       final skillBlock = await _takeSkillBlock(injected);
       if (skillBlock != null) blocks.add(skillBlock);
 
@@ -304,9 +318,11 @@ class MessageGenerationService {
 
       final tipsBlock = _takeUserTipsBlock(injected, ov);
       if (tipsBlock != null) blocks.add(tipsBlock);
+    } catch (_) {}
 
-      if (blocks.isEmpty) return null;
-      return _persistInject(
+    if (blocks.isEmpty) return null;
+    try {
+      return await _persistInject(
         conversationId,
         Recall.buildTurnContext(blocks),
       );
@@ -342,37 +358,50 @@ class MessageGenerationService {
   }
 
   /// user_tips 每会话只注入一次。
-  String? _takeUserTipsBlock(
-    List<String> injected,
-    OpenVikingProvider ov,
-  ) {
+  String? _takeUserTipsBlock(List<String> injected, OpenVikingProvider ov) {
     final tips = ov.userTips.trim();
     if (tips.isEmpty) return null;
     if (injected.any((c) => c.contains(Recall.userTipsOpen))) return null;
     return Recall.buildUserTipsBlock(tips);
   }
 
-  /// 每步召回：只以 LLM 的 reasoning / content 为 query。
-  /// 命中后落库并返回包裹好的注入文本，供 provider 追加到下一轮请求。
+  /// 每步注入：工具轮边界无条件消费 nohup_run 后台事件；OV 开启且命中时
+  /// 再追加召回块。两者合并成一条 <system-reminder> 落库并返回给 provider。
   Future<String?> stepRecallInjection({
     required String conversationId,
     required String reasoning,
     required String content,
     required bool enabled,
   }) async {
-    if (!enabled) return null;
+    final blocks = <String>[];
+
     try {
-      final ov = contextProvider.read<OpenVikingProvider>();
-      if (!ov.isConfigured || !ov.recallStep) return null;
-      final engine = _engineFor(conversationId, ov);
-      if (engine == null) return null;
-      final query = Recall.buildStepQuery(
-        reasoning: reasoning,
-        content: content,
+      final backgroundBlock = await BackgroundInbox.instance.takeBlock(
+        conversationId,
       );
-      final block = await engine.recall(query);
-      if (block == null) return null;
-      final wrapped = Recall.wrapRecallBlock(block);
+      if (backgroundBlock != null && backgroundBlock.trim().isNotEmpty) {
+        blocks.add(backgroundBlock);
+      }
+    } catch (_) {}
+
+    if (enabled) {
+      try {
+        final ov = contextProvider.read<OpenVikingProvider>();
+        if (ov.isConfigured && ov.recallStep) {
+          final engine = _engineFor(conversationId, ov);
+          final query = Recall.buildStepQuery(
+            reasoning: reasoning,
+            content: content,
+          );
+          final block = engine == null ? null : await engine.recall(query);
+          if (block != null) blocks.add(Recall.openvikingBlock(block));
+        }
+      } catch (_) {}
+    }
+
+    if (blocks.isEmpty) return null;
+    try {
+      final wrapped = Recall.buildTurnContext(blocks);
       await _persistInject(conversationId, wrapped);
       return wrapped;
     } catch (_) {
@@ -399,10 +428,7 @@ class MessageGenerationService {
     return engine;
   }
 
-  Future<ChatMessage> _persistInject(
-    String conversationId,
-    String content,
-  ) {
+  Future<ChatMessage> _persistInject(String conversationId, String content) {
     return chatService.addMessage(
       conversationId: conversationId,
       role: ChatMessage.roleInjectUser,

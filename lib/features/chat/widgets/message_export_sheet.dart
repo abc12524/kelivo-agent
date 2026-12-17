@@ -478,8 +478,7 @@ Future<void> exportChatMessagesMarkdown(
     buf.writeln('');
 
     for (final msg in messages) {
-      if (msg.role == ChatMessage.roleInjectUser ||
-          Recall.isInjectedContent(msg.content)) {
+      if (Recall.isInjectedMessage(msg.role, msg.content)) {
         continue;
       }
       final time = timeFormatter.format(msg.timestamp);
@@ -594,8 +593,7 @@ Future<void> exportChatMessagesTxt(
     buf.writeln('');
 
     for (final msg in messages) {
-      if (msg.role == ChatMessage.roleInjectUser ||
-          Recall.isInjectedContent(msg.content)) {
+      if (Recall.isInjectedMessage(msg.role, msg.content)) {
         continue;
       }
       final time = timeFormatter.format(msg.timestamp);
@@ -2808,17 +2806,16 @@ class _ExportedChatImage extends StatelessWidget {
               ),
               SizedBox(height: isDesktop ? 10.0 : 12.0),
               for (final m in messages)
-                if (m.role != ChatMessage.roleInjectUser &&
-                    !Recall.isInjectedContent(m.content)) ...[
-                _ExportedBubble(
-                  message: m,
-                  cs: cs,
-                  showThinkingAndToolCards: showThinkingAndToolCards,
-                  expandThinkingContent: expandThinkingContent,
-                  isDesktop: isDesktop,
-                ),
-                SizedBox(height: isDesktop ? 6.0 : 8.0),
-              ],
+                if (!Recall.isInjectedMessage(m.role, m.content)) ...[
+                  _ExportedBubble(
+                    message: m,
+                    cs: cs,
+                    showThinkingAndToolCards: showThinkingAndToolCards,
+                    expandThinkingContent: expandThinkingContent,
+                    isDesktop: isDesktop,
+                  ),
+                  SizedBox(height: isDesktop ? 6.0 : 8.0),
+                ],
               SizedBox(height: isDesktop ? 10.0 : 12.0),
               _ExportDisclaimer(isDesktop: isDesktop),
             ],

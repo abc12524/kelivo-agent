@@ -81,4 +81,34 @@ class NotificationService {
       ),
     );
   }
+
+  /// 后台任务（nohup_run）完成提醒：复用同一个本地通知插件与通道。
+  static Future<void> showBackgroundTaskCompleted({
+    required String title,
+    required String body,
+    int id = 2002,
+  }) async {
+    if (!Platform.isAndroid) return;
+    await ensureInitialized();
+    await _plugin.show(
+      id,
+      title,
+      body,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          _channel.id,
+          _channel.name,
+          channelDescription: _channel.description,
+          importance: Importance.max,
+          priority: Priority.max,
+          playSound: true,
+          enableVibration: true,
+          category: AndroidNotificationCategory.message,
+          visibility: NotificationVisibility.public,
+          ticker: 'Kelivo',
+          styleInformation: BigTextStyleInformation(body, contentTitle: title),
+        ),
+      ),
+    );
+  }
 }

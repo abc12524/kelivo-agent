@@ -16,6 +16,9 @@ import '../../../core/providers/quick_phrase_provider.dart';
 import '../../../core/providers/instruction_injection_provider.dart';
 import '../../../core/providers/memory_provider.dart';
 import '../../../core/services/chat/chat_service.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/services/tools/background_inbox.dart';
+import '../../../core/services/tools/background_task_event_watcher.dart';
 import '../../../core/services/tts/tts_text_selection.dart';
 import '../../../core/services/haptics.dart';
 import '../../../l10n/app_localizations.dart';
@@ -137,6 +140,7 @@ class HomePageController extends ChangeNotifier {
 
   McpProvider? _mcpProvider;
   StreamSubscription<ChatAction>? _chatActionSub;
+  BackgroundTaskEventWatcher? _backgroundTaskWatcher;
 
   // ============================================================================
   // Animation Controllers
@@ -302,6 +306,43 @@ class HomePageController extends ChangeNotifier {
     _initializeProviders();
     _setupKeyboardListeners();
     _setupDesktopFeatures();
+    _initializeBackgroundTaskWatcher();
+  }
+
+  /// 监听 nohup_run inbox：任务跑完而 App 空闲时提醒用户。
+  /// 系统通知复用 [NotificationService]；前台则用应用内通知条，避免重复打扰。
+  void _initializeBackgroundTaskWatcher() {
+    final watcher = BackgroundTaskEventWatcher(
+      onNewEvents: _onBackgroundTaskEvents,
+    );
+    _backgroundTaskWatcher = watcher;
+    unawaited(watcher.start());
+  }
+
+  Future<void> _onBackgroundTaskEvents(List<BackgroundTaskEvent> events) async {
+    final l10n = AppLocalizations.of(_context);
+    if (l10n == null || events.isEmpty) return;
+    final title = l10n.backgroundTaskNotificationTitle;
+    for (final event in events) {
+      final name = (event.name ?? '').trim();
+      final summary = event.summaryLine.trim();
+      final detail = summary.isEmpty ? event.id : summary;
+      final body = name.isEmpty ? detail : '$name · $detail';
+      if (_appInForeground) {
+        if (_context.mounted) {
+          showAppSnackBar(
+            _context,
+            message: '$title: $body',
+            type: NotificationType.info,
+          );
+        }
+      } else {
+        await NotificationService.showBackgroundTaskCompleted(
+          title: title,
+          body: body,
+        );
+      }
+    }
   }
 
   void _initializeAnimations() {
@@ -2034,6 +2075,8 @@ class HomePageController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _backgroundTaskWatcher?.dispose();
+    _backgroundTaskWatcher = null;
     _convoFadeController.dispose();
     _mcpProvider?.removeListener(_onMcpChanged);
     _scrollCtrl.dispose();
