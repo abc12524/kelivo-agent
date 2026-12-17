@@ -253,6 +253,14 @@ String _askUserToolTitleFor(AppLocalizations l10n, Map<String, dynamic> args) {
   return l10n.assistantEditLocalToolAskUserTitle;
 }
 
+/// 工具族调用标题的展示名：system_tool / skill 是「工具族 + 子工具」两段式，
+/// 带上 action 子工具名（如 system_tool · python、skill · edit），便于看出执行了什么。
+String _toolDisplayName(String name, Map<String, dynamic> args) {
+  if (name != 'system_tool' && name != 'skill') return name;
+  final action = (args['action'] ?? '').toString().trim();
+  return action.isEmpty ? name : '$name · $action';
+}
+
 String _toolTitleFor(
   BuildContext context,
   String name,
@@ -278,9 +286,10 @@ String _toolTitleFor(
     case 'builtin_search':
       return l10n.chatMessageWidgetBuiltinSearch;
     default:
+      final displayName = _toolDisplayName(name, args);
       return isResult
-          ? l10n.chatMessageWidgetToolResult(name)
-          : l10n.chatMessageWidgetToolCall(name);
+          ? l10n.chatMessageWidgetToolResult(displayName)
+          : l10n.chatMessageWidgetToolCall(displayName);
   }
 }
 

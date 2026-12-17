@@ -24,7 +24,7 @@ class SystemTool extends ToolFamily {
   static const SubTool _python = SubTool(
     'python',
     '执行 Python 代码/脚本，或 pip 安装依赖',
-    'python: 参数 mode = code|script|pip|info（必填）；code（mode=code）、'
+    'python: 参数 mode = code|script|pip|info（默认 code，可省略）；code（mode=code）、'
         'path（mode=script，脚本文件路径）、packages（mode=pip，空格分隔）、'
         'index_url（mode=pip，可选镜像源，默认中科大；设置后后续 pip 沿用）',
   );
@@ -64,12 +64,11 @@ class SystemTool extends ToolFamily {
             'command': cmd,
           });
         case 'python':
-          final mode = (p['mode'] as String?)?.trim();
-          if (mode == null || mode.isEmpty) {
-            return '{"error": "缺少 mode 参数"}';
-          }
-          final args = <String, dynamic>{...p, 'action': mode};
-          if (mode == 'pip') {
+          final mode = (p['mode'] as String?)?.trim() ?? '';
+          // 省略 mode 时默认执行代码片段
+          final resolvedMode = mode.isEmpty ? 'code' : mode;
+          final args = <String, dynamic>{...p, 'action': resolvedMode};
+          if (resolvedMode == 'pip') {
             final requested = (p['index_url'] as String?)?.trim() ?? '';
             if (requested.isNotEmpty &&
                 !requested.startsWith('http://') &&
@@ -79,7 +78,10 @@ class SystemTool extends ToolFamily {
             args['index_url'] = requested.isNotEmpty
                 ? requested
                 : await PipMirrorStore.getIndex();
-            final raw = await DeviceToolsService.execute('execute_python', args);
+            final raw = await DeviceToolsService.execute(
+              'execute_python',
+              args,
+            );
             // 仅在安装成功后才记住模型指定的源，避免把不可用的地址固化
             if (requested.isNotEmpty && _pipSucceeded(raw)) {
               await PipMirrorStore.setIndex(requested);
